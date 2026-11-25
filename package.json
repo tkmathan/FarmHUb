@@ -1,0 +1,20 @@
+{
+  "name": "farmdesk",
+  "private": true,
+  "workspaces": [
+    "apps/mobile",
+    "backend"
+  ],
+  "engines": {
+    "node": "^22.21.0 || >=24.10.0",
+    "npm": ">=10"
+  },
+  "scripts": {
+    "dev:mobile": "npm run dev --workspace @farmdesk/mobile",
+    "dev:backend": "npm run dev --workspace @farmdesk/backend",
+    "build:mobile": "npm run build --workspace @farmdesk/mobile",
+    "db:check": "npm run db:check --workspace @farmdesk/backend --",
+    "db:status": "npm run db:status --workspace @farmdesk/backend",
+    "db:migrate": "npm run db:migrate --workspace @farmdesk/backend"
+  }
+}

@@ -1,0 +1,47 @@
+import express from 'express';
+import { query } from './database.js';
+
+const app = express();
+
+app.disable('x-powered-by');
+app.use(express.json({ limit: '32kb' }));
+
+app.get('/api/v1/health', (_request, response) => {
+  response.set('Cache-Control', 'no-store').json({
+    service: 'farmdesk-backend',
+    status: 'ok',
+  });
+});
+
+app.get('/api/v1/ready', async (_request, response) => {
+  response.set('Cache-Control', 'no-store');
+  try {
+    await query('SELECT 1 AS ready');
+    response.json({ service: 'farmdesk-backend', status: 'ready' });
+  } catch {
+    response.status(503).json({ service: 'farmdesk-backend', status: 'unavailable' });
+  }
+});
+
+app.use((_request, response) => {
+  response.status(404).json({ error: 'Not found' });
+});
+
+app.use((error, _request, response, next) => {
+  if (response.headersSent) {
+    next(error);
+    return;
+  }
+
+  const status = error.status;
+  if (Number.isInteger(status) && status >= 400 && status < 500) {
+    const message = status === 413 ? 'Request body too large' : 'Invalid request';
+    response.status(status).json({ error: message });
+    return;
+  }
+
+  console.error('Unexpected request error');
+  response.status(500).json({ error: 'Internal server error' });
+});
+
+export default app;

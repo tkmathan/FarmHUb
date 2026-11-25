@@ -1,8 +1,43 @@
-﻿# FarmDesk
+# FarmDesk
 
 FarmDesk is a new multi-tenant agricultural SaaS platform designed for at least 1,000 farms. Phase 1 is a mobile-first progressive web app for daily farm operations. Phase 2 is a separate desktop-first analytics app that will share the backend, database, authentication, and business logic.
 
-The repository is at the documentation stage. Development uses Windows 11, VS Code, Codex, GitHub, and npm with zero additional development budget. Priorities are simplicity, performance, maintainability, security, and low infrastructure costs.
+The repository contains the mobile and API foundation. Development uses Windows 11, VS Code, Codex, GitHub, and npm with zero additional development budget. Priorities are simplicity, performance, maintainability, security, and low infrastructure costs.
+
+## Local development
+
+Use Node.js 22.21+ within the 22.x line or Node.js 24.10+, and npm 10+. Run commands from the repository root. On Windows PowerShell, use `npm.cmd` in place of `npm` if script execution policy blocks `npm.ps1`.
+
+```sh
+npm ci
+```
+
+Start the backend and mobile app in two terminals.
+
+| Terminal | Command | Local address |
+| --- | --- | --- |
+| Backend | `npm run dev:backend` | `http://127.0.0.1:3000/api/v1/health` |
+| Mobile | `npm run dev:mobile` | `http://localhost:5173` |
+
+The backend reads an optional `backend/.env`. Use `backend/.env.example` as the template. The health endpoint checks API availability and works without PostgreSQL. If you change the backend port, set `FARMDESK_API_TARGET` in the mobile terminal to the backend origin before starting Vite. Vite proxies `/api` during development. A separate production setup must route same-origin `/api` requests to the backend.
+
+Run `npm run build:mobile` to write the frontend build to `apps/mobile/dist/`. Run `npm install` from the root when updating dependencies so both workspaces use the single root lockfile.
+
+## Development database
+
+FarmDesk uses Neon PostgreSQL in Singapore. Set the pooled runtime URL and direct migration URL in `backend/.env` using `backend/.env.example`. Keep the file local and use a restricted `farmdesk_app` role for normal runtime. See the administrator setup and target verification steps in [Database](docs/DATABASE.md#development-database).
+
+| Command | Purpose |
+| --- | --- |
+| `npm run db:check` | Verify pooled TLS connectivity, database identity and role privileges |
+| `npm run db:check -- --direct` | Verify the direct connection and compare its target with the pooled URL |
+| `npm run db:check -- --transactions` | Check pooled transactions without creating tables |
+| `npm run db:status` | Read migration state through the direct connection |
+| `npm run db:migrate` | Initialize the tracking table and apply pending SQL to the confirmed development target |
+
+`GET /api/v1/health` reports process liveness. `GET /api/v1/ready` checks PostgreSQL on demand and returns `503` when the database is unavailable. Neon can wake from idle on the first request. The mobile app calls the liveness endpoint.
+
+## Project documentation
 
 | Document | Contents |
 | --- | --- |

@@ -1,4 +1,4 @@
-﻿# Decisions
+# Decisions
 
 ## Approved
 
@@ -10,16 +10,33 @@
 | Authorize organization and farm access on the backend | A user may belong to multiple farms, so each protected operation needs verified scope. |
 | Use version-controlled SQL migrations, parameterized queries, and connection pooling | Keep schema changes reviewable and database access predictable. |
 | Budget initial transfer and measure runtime performance | Support affordable Android devices and low-bandwidth use. The thresholds are provisional. |
+| Require mobile number and password for farm owners and employees | Use the approved sign-in method for both groups. |
+| Require invitations for new owners and disable public self-registration | Control account onboarding. |
+| Use secure single-use invitation links and administrator-assisted password recovery | Control onboarding and account recovery. |
+| Cap absolute session duration at 30 days | Bound session lifetime from creation. |
+| Make worker login accounts optional | Allow worker records without requiring a login. |
+| Allow multiple authorized farms and predefined roles with configurable permissions | Support access across farms while keeping role definitions consistent. |
+| Maintain zero additional spending and prohibit paid authentication services | Preserve the project budget constraint. |
+| Use native npm workspaces with a single root lockfile | Keep dependency installation reproducible without extra monorepo tooling. |
+| Use Neon PostgreSQL in Singapore for development | Use managed PostgreSQL within the zero additional development spending constraint. |
+| Separate pooled runtime credentials from direct migration credentials | Restrict the application to its data privileges and keep DDL on a direct PostgreSQL session. |
 
 ## Proposed
 
 - Adopt the repository layout in [Architecture](ARCHITECTURE.md) as each directory becomes necessary.
 - Use one approved operational workflow as the first end-to-end implementation milestone.
 
+### Authentication proposals pending final approval
+
+The [proposed authentication design](ARCHITECTURE.md#proposed-authentication-design) covers E.164 normalization and a shared identity across authorized memberships, separate platform administration and delegated invitations, manually shared single-use invitation links, Argon2id, PostgreSQL-backed sessions and CSRF protection, administrator-assisted password recovery, immediate revocation, login rate limiting, and authentication auditing.
+
 ## Unresolved
 
 - Phase 1 workflows, required summaries, entities, roles, and membership rules.
-- Authentication and session approach, offline scope, retry behavior, and conflict handling.
+- Final approval of the authentication proposals, including platform administrator bootstrap, invitation and recovery permissions, and the scope of account versus membership revocation.
+- Default country for local-format numbers, handling of changed or recycled numbers, and checks administrators use before assisting with recovery.
+- Invitation and reset lifetimes, session idle timeout within the approved absolute cap, login rate limits, and audit access and retention.
+- Offline scope, retry behavior, and conflict handling.
 - Tenant constraint details, numeric precision, timestamp convention, retention, and recovery objectives.
 - Branding, colors, and navigation.
-- Hosting and production operations within budget.
+- Future production database and hosting within budget, including backup retention, recovery objectives and restore testing.

@@ -1,8 +1,20 @@
-﻿# Product
+# Product
 
 ## Approved requirements
 
 FarmDesk is a multi-tenant agricultural SaaS platform targeting at least 1,000 farms. Users can belong to multiple farms. Access is governed at the organization and farm levels. Development has zero additional budget.
+
+### Authentication and registration
+
+- Farm owners and employees sign in with their mobile number and password.
+- New owner registration requires a secure, single-use invitation link. Public registration is disabled.
+- Password recovery is administrator-assisted.
+- Sessions have a maximum absolute duration of 30 days from creation.
+- Worker login accounts are optional.
+- Users may access multiple authorized farms. Roles are predefined and their permissions are configurable.
+- Authentication and onboarding must fit the zero additional spending constraint. Paid authentication services are prohibited.
+
+See [Architecture](ARCHITECTURE.md#proposed-authentication-design) for implementation proposals pending final approval.
 
 ### Phase 1 · Mobile operations
 

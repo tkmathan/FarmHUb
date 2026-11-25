@@ -1,0 +1,17 @@
+{
+  "name": "@farmdesk/backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch --env-file-if-exists=.env src/server.js",
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "db:check": "node --env-file-if-exists=.env scripts/check-database.js",
+    "db:status": "node --env-file-if-exists=.env scripts/migrations.js status",
+    "db:migrate": "node --env-file-if-exists=.env scripts/migrations.js migrate"
+  },
+  "dependencies": {
+    "express": "^5.0.0",
+    "pg": "^8.0.0"
+  }
+}

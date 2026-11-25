@@ -1,8 +1,8 @@
-﻿# Roadmap
+# Roadmap
 
-## Current milestone · Documentation
+## Current milestone · Application foundation
 
-Establish the product scope, engineering standards, and decision record for the new repository.
+Scaffold the mobile welcome screen, local API and development proxy. Product scope and engineering standards are documented. Authentication and business workflows follow in later milestones.
 
 ## Proposed Phase 1 sequence · Mobile operations
 
