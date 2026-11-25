@@ -10,16 +10,19 @@ Validate all external input. Apply least privilege and use secure password hashi
 
 Use route-based lazy loading and reusable components. Prefer native browser APIs, React built-in state, system fonts, and CSS or SVG for simple animations. Minimize bundle size, requests, and avoidable re-renders. Paginate large datasets, bound queries, avoid N+1 access patterns, and index for actual query patterns. Use continuous polling only where operationally necessary. Measure before optimizing. Microservices, Kubernetes, Redis, Redux, GraphQL, and heavy UI frameworks require demonstrated need and approval.
 
-## Proposed authentication design
+## Authentication
 
-The product requirements, including the absolute 30-day session limit, are approved in [Product](PRODUCT.md#authentication-and-registration). The technical recommendations below await final approval.
+Authentication uses the same-origin Express API and opaque PostgreSQL-backed device sessions. Random 32-byte values travel in host-only HttpOnly cookies and are stored as SHA-256 digests. Production cookies use Secure, SameSite=Lax and the `__Host-` prefix. HTTP cookies are limited to the configured loopback development origins. Server expiry is absolute at 720 hours. Login creates a new session, accepting an invitation while signed in rotates that device token without extending expiry, and password changes or resets revoke all of the target's sessions. Session checks require an active account and do not write activity timestamps.
 
-- Normalize mobile numbers to E.164 and use a single user identity across authorized organizations and farms. Continue checking organization and farm permissions on each protected request.
-- Have platform administrators invite organization owners and authorized organization administrators invite employees. Keep platform administration separate from regular farm operations.
-- Generate secure, expiring, revocable, single-use invitation tokens. Allow administrators to share invitation links manually through trusted channels without paid SMS or WhatsApp APIs. Invitation acceptance establishes access to the link. Independent verification of mobile number ownership requires a separate process.
-- Hash passwords with Argon2id. Use PostgreSQL-backed server-side sessions with Secure, HttpOnly cookies and CSRF protection. Shared session storage allows application instances to serve requests without local session state.
-- Support administrator-assisted password recovery using secure, single-use reset links. Recommend immediate account and session revocation. Any session renewal or rotation must preserve the original absolute deadline.
-- Rate-limit login attempts and record authentication audit events. Keep passwords, tokens, and session secrets out of logs.
+All authentication POSTs require a configured exact Origin, JSON and a double-submit CSRF token. A same-origin GET supplies the CSRF token to frontend memory and sets a matching HttpOnly cookie. Auth responses use `no-store`, `no-referrer` and `nosniff`. Authentication uses no forwarded client IP headers and Express proxy trust defaults to off. Configure an explicit canonical HTTPS `AUTH_ORIGIN` in production. If deploying behind a reverse proxy, review ingress topology and trust only the known proxy addresses after confirming it overwrites forwarding headers. With default trust, a local reverse proxy shares the IP budget across its traffic.
+
+Node's asynchronous Argon2id uses 64 MiB, three passes, one lane, a 16-byte salt and a 32-byte digest. The service permits 15–128 Unicode code points without trimming, caps concurrent work at two jobs, and runs a same-cost dummy verification for missing and disabled accounts. Older supported parameters can be rehashed on successful login. On November 25, 2026, eight sequential samples on the Windows development host running Node 26.4.0 measured 161–180 ms for hashing and 158–220 ms for verification, with medians of 165 ms and about 171 ms respectively.
+
+A bounded in-memory limiter uses independent IP and account or token buckets where applicable. Windows are 15 minutes and the map stores at most 8,192 entries. Excess work is rejected temporarily. The limiter resets on process restart. Multi-instance production requires coordinated throttling before deployment. No session polling or expiry writes run in the background.
+
+The authentication service binds user and workspace access to a live session and current permissions. Protected tenant queries use a single transaction with local identity and tenant context. The runtime can execute controlled database functions but cannot access authentication tables directly. The credential and SQL injection boundary are documented in [Database](DATABASE.md#milestone-6-authentication-access).
+
+Owner and employee invitations expire after seven days. Links use fragments and are captured into frontend memory before being removed from the visible URL. Accepting a link does not verify independent ownership of the mobile number. Recovery is administrator-assisted and account scoped. The UI does not generate recovery links. See [Database](DATABASE.md#invitation-and-recovery-operations) for authority rules and serialized updates.
 
 ## Provisional performance targets
 
@@ -44,6 +47,10 @@ Measured on November 25, 2026 after a clean root `npm ci` and `npm run build:mob
 | Largest Contentful Paint | ≤ 2.5 seconds at p75 |
 | Interaction to Next Paint | ≤ 200 milliseconds at p75 |
 | Typical API response time | < 300 milliseconds at p95, excluding cold starts |
+
+### Milestone 6 mobile build
+
+The initial gzip artifacts measured 73,014 bytes of JavaScript, 2,994 bytes of CSS, and 278 bytes of HTML. The 76,286-byte total covers these local build artifacts.
 
 ## Repository foundation
 
@@ -79,8 +86,31 @@ The core schema separates users from organization and farm memberships. Each org
 
 Global identity, token, recovery, and platform administration records require controlled access paths before authentication can be built. See [Database](DATABASE.md#core-schema) for entity relationships, constraints, access boundaries and isolated verification.
 
+## Platform workspace
+
+The platform workspace is lazy-loaded inside the mobile app. The current-user response includes a platform-access hint for workspace selection. A user with tenant and platform access selects a workspace explicitly. Every platform action rechecks the active session and current platform assignment in the database. Platform authority never substitutes for tenant membership or scoped permission.
+
+### Platform API
+
+All routes use `/api/v1/platform`, the existing session cookie, and no-store responses. POST and PATCH require exact Origin, JSON and CSRF. Sensitive writes use bounded rate limits. List endpoints default to 25, cap pages at 100 items, and return `{ data: { items, hasMore } }` in deterministic order. Date filters use UTC dates with an inclusive start and exclusive end.
+
+| Method | Path | Operation |
+| --- | --- | --- |
+| GET | `/overview` | Aggregate platform counts |
+| GET, POST | `/organizations` | Search and filter organizations, or create a pending organization and owner invite |
+| GET, PATCH | `/organizations/:id` | Read or update authorized profile fields |
+| POST | `/organizations/:id/suspend`, `/reactivate`, `/owner-invitation` under the same organization | Apply a confirmed lifecycle action or replace an owner invite |
+| GET | `/users`, `/users/:id` | List, search, and view identity summaries |
+| POST | `/users/:id/deactivate`, `/reactivate`, `/password-recovery` under the same user | Manage eligible account status or issue scoped recovery |
+| GET, POST | `/invitations`, `/invitations/:id/revoke` | Filter creation and expiry summaries or revoke a link |
+| GET | `/audit-events` | Filter by event, UTC date range, organization or user |
+
+Overview totals include archived organizations in total organizations, disabled identities in registered users, active farms only in active organizations, and only unexpired pending invitations. The database computes aggregates without returning record sets to JavaScript. Search supports case-insensitive organization-name substring or literal mobile-number substring. Dashboard polling is disabled.
+
+In disposable PostgreSQL with a small fixture, overview requests took 7–22 ms and organization listing took 4–15 ms. Each used two logical database queries and six PostgreSQL client commands including transaction setup and commit. These are local development measurements. The built login path totals 77,645 gzip bytes, with 74,088 bytes of JavaScript, 3,280 bytes of CSS and 277 bytes of HTML. The lazy platform JavaScript adds 4,836 gzip bytes. Capacity, coordinated rate limiting, audit retention, search indexing at scale and production proxy configuration require separate review.
+
 ## Future IoT boundary
 
 Irrigation automation may use ESP32, MQTT, and LoRaWAN. Keep integration modular and distinguish live state, critical events, and historical telemetry. Define retention for routine telemetry and keep hardware safety independent of cloud connectivity. IoT implementation is deferred.
 
-The proposed authentication design awaits final approval. Offline synchronization and hosting remain open. Paid services require explicit approval.
+Offline synchronization and hosting remain open. Paid services require explicit approval.

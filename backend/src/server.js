@@ -7,11 +7,11 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 }
 
 const server = app.listen(port, '127.0.0.1', () => {
-  console.log('FarmDesk API listening at http://127.0.0.1:' + port);
+  console.log('FarmHub API listening at http://127.0.0.1:' + port);
 });
 
 server.on('error', (error) => {
-  console.error('Could not start FarmDesk API:', error.code ?? 'unknown error');
+  console.error('Could not start FarmHub API:', error.code ?? 'unknown error');
   process.exitCode = 1;
 });
 
@@ -31,7 +31,7 @@ function shutdown() {
       process.exitCode = 1;
     }
     if (error) {
-      console.error('Could not shut down FarmDesk API cleanly');
+      console.error('Could not shut down FarmHub API cleanly');
       process.exitCode = 1;
     }
   });

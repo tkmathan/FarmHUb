@@ -1,5 +1,8 @@
-﻿# FarmDesk engineering instructions
+# FarmHub engineering instructions
 
+- Use **FarmHub** as the official product name in all new user-facing interfaces, metadata, accessibility labels, and messages. FarmDesk is a legacy internal technical identifier. Preserve existing technical identifiers, migration history, and completed decision records.
+
+- Recheck current platform authority inside the database for every platform operation. Keep platform and tenant authority separate, and preserve suspension checks and atomic audit records.
 - Read this file and the relevant project docs before editing. Inspect existing files, work on one approved task at a time, and keep changes scoped to that task.
 - Use the approved stack in [ARCHITECTURE.md](docs/ARCHITECTURE.md). Explain major architectural changes before implementation. Get approval before introducing dependencies, changing the stack, or adding paid services.
 - Follow [PRODUCT.md](docs/PRODUCT.md) and [ROADMAP.md](docs/ROADMAP.md) for scope. Get clarification on missing business rules before implementing them.

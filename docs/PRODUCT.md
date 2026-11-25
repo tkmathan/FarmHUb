@@ -2,7 +2,7 @@
 
 ## Approved requirements
 
-FarmDesk is a multi-tenant agricultural SaaS platform targeting at least 1,000 farms. Users can belong to multiple farms. Access is governed at the organization and farm levels. Development has zero additional budget.
+FarmHub is a multi-tenant agricultural SaaS platform targeting at least 1,000 farms. Users can belong to multiple farms. Access is governed at the organization and farm levels. Development has zero additional budget.
 
 ### Tenancy, farms and language
 
@@ -16,13 +16,17 @@ FarmDesk is a multi-tenant agricultural SaaS platform targeting at least 1,000 f
 
 - Farm owners and employees sign in with their mobile number and password.
 - Registration is invitation-only and uses secure, single-use links. Public registration is disabled.
-- Password recovery is administrator-assisted.
-- Sessions have a maximum absolute duration of 30 days from creation.
+- Users may have multiple device sessions, each with a maximum absolute duration of 30 days from creation.
+- Invitations expire after seven days. Password recovery is scoped to authorized administrators, with identity verification. SMS OTP and external authentication providers are out of scope.
 - Worker login accounts are optional.
 - Users may access multiple authorized farms. Roles are predefined and their permissions are configurable.
 - Authentication and onboarding must fit the zero additional spending constraint. Paid authentication services are prohibited.
 
-See [Architecture](ARCHITECTURE.md#proposed-authentication-design) for implementation proposals pending final approval.
+See [Architecture](ARCHITECTURE.md#authentication) for authentication and session behavior.
+
+### Platform administration
+
+Platform administrators manage organization onboarding, suspension, user status, invitations, scoped recovery and audit review in a protected mobile workspace. A pending organization activates through its intended owner's invitation acceptance. Each active organization has one owner. Owners manage their own farms. Suspension preserves data and blocks tenant access while leaving other active organizations available. Platform administrators have limited profile and aggregate access. Impersonation, platform role assignment and permanent organization deletion are excluded.
 
 ### Phase 1 · Mobile operations
 

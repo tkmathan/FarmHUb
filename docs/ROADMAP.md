@@ -1,8 +1,14 @@
 # Roadmap
 
-## Current milestone · Application foundation
+## Milestone 6 · Authentication
 
-Scaffold the mobile welcome screen, local API and development proxy. Product scope and engineering standards are documented. Authentication and business workflows follow in later milestones.
+The mobile authentication flows and controlled database operations were verified in isolation. Migration `0004` was applied to the Singapore development branch with approval. The operator bootstrapped the first platform administrator, and live sign-in, refresh and logout passed. Platform administrators without tenant memberships saw Access pending after bootstrap.
+
+## Current milestone · Platform administration
+
+The protected workspace, organization onboarding and suspension, user lifecycle, invitations, scoped recovery and audit review are implemented for isolated verification. Migration `0005` was applied to the Singapore development branch with approval. The repeat run applied no pending migrations.
+
+Live verification confirmed platform navigation, audited organization onboarding and owner acceptance, and audited suspension and reactivation. The first development organization remains active with the same owner, one active membership, and zero farms. Runtime restrictions and RLS were verified on Neon. The suspended-state access probe was verified in isolation. Native sharing on a physical device remains pending.
 
 ## Proposed Phase 1 sequence · Mobile operations
 

@@ -10,6 +10,8 @@ function getPool() {
   if (closing) throw new Error('Database pool is shutting down.');
   if (!pool) {
     const settings = connectionSettings();
+    const runtimeRole = decodeURIComponent(new URL(settings.config.connectionString).username);
+    if (runtimeRole !== 'farmdesk_app') throw new Error('Runtime database access requires farmdesk_app.');
     statementTimeout = settings.statementTimeout;
     pool = new pg.Pool({ ...settings.config, ...poolSettings() });
     pool.on('error', () => console.error('Unexpected idle database connection error.'));
