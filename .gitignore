@@ -134,3 +134,23 @@ dist
 .yarn/build-state.yml
 .yarn/install-state.gz
 .pnp.*
+
+# FarmDesk build output and local configuration
+build/
+.vite/
+.env.*
+!.env.example
+!.env.*.example
+!.env.template
+!.env.*.template
+!.env.sample
+!.env.*.sample
+
+# Local credentials and private keys
+.npmrc.local
+secrets/
+credentials.local.*
+*.pem
+*.key
+*.p12
+*.pfx
