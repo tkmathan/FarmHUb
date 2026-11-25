@@ -4,10 +4,18 @@
 
 FarmDesk is a multi-tenant agricultural SaaS platform targeting at least 1,000 farms. Users can belong to multiple farms. Access is governed at the organization and farm levels. Development has zero additional budget.
 
+### Tenancy, farms and language
+
+- Use organization-based tenancy for individual farmers, multi-farm owners and agricultural companies. Every organization has one structural owner and may have multiple administrators.
+- Users may access multiple authorized organizations and hold different roles at different farms. Predefined role templates support configurable permissions.
+- Worker login accounts are optional. A future labour module will track workers independently of login identities.
+- Farms may include owned, leased and managed land. Individual parcel tenure is future work.
+- The application is English-only.
+
 ### Authentication and registration
 
 - Farm owners and employees sign in with their mobile number and password.
-- New owner registration requires a secure, single-use invitation link. Public registration is disabled.
+- Registration is invitation-only and uses secure, single-use links. Public registration is disabled.
 - Password recovery is administrator-assisted.
 - Sessions have a maximum absolute duration of 30 days from creation.
 - Worker login accounts are optional.

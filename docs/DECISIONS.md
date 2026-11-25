@@ -21,6 +21,15 @@
 | Use Neon PostgreSQL in Singapore for development | Use managed PostgreSQL within the zero additional development spending constraint. |
 | Separate pooled runtime credentials from direct migration credentials | Restrict the application to its data privileges and keep DDL on a direct PostgreSQL session. |
 
+## Milestone 5 schema decisions
+
+- Organizations are the tenancy boundary, including for individual farms. A deferred owner-to-membership foreign key protects structural ownership and permits a future atomic transfer.
+- Keep tenant role templates and tenant-specific permissions separate from platform administrator assignments. Use scope-compatible grants and organization-aware foreign keys.
+- Give the runtime explicit read access under row-level security. Restrict mutations and pre-authentication access until controlled operations are designed.
+- Use native PostgreSQL 18 UUIDv7, square metres and configurable display units. Use India, INR and Asia/Kolkata as defaults. Support English and defer parcel tenure and independent labour records.
+
+On November 25, 2026, Milestone 5 was verified on disposable PostgreSQL 18.3 and applied with approval to the Singapore development branch named `production`. The isolated Neon branch run was skipped for this rollout. The post-apply status was three applied and zero pending.
+
 ## Proposed
 
 - Adopt the repository layout in [Architecture](ARCHITECTURE.md) as each directory becomes necessary.
@@ -37,6 +46,6 @@ The [proposed authentication design](ARCHITECTURE.md#proposed-authentication-des
 - Default country for local-format numbers, handling of changed or recycled numbers, and checks administrators use before assisting with recovery.
 - Invitation and reset lifetimes, session idle timeout within the approved absolute cap, login rate limits, and audit access and retention.
 - Offline scope, retry behavior, and conflict handling.
-- Tenant constraint details, numeric precision, timestamp convention, retention, and recovery objectives.
+- Ownership transfer approval, delegated permission assignment, future financial precision, data retention, and recovery objectives.
 - Branding, colors, and navigation.
 - Future production database and hosting within budget, including backup retention, recovery objectives and restore testing.

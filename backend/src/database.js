@@ -35,7 +35,12 @@ export async function withTransaction(operation) {
   try {
     // The Neon transaction pooler does not reliably carry startup settings.
     // This value is parsed as a bounded integer before constructing the SQL.
-    await client.query('BEGIN; SET LOCAL statement_timeout = ' + statementTimeout);
+    await client.query(`
+      BEGIN;
+      SET LOCAL statement_timeout = ${statementTimeout};
+      SET LOCAL farmdesk.organization_id = '';
+      SET LOCAL farmdesk.user_id = '';
+    `);
     const result = await operation(transactionQuery);
     const committed = await transactionQuery('COMMIT');
     if (committed.command !== 'COMMIT') throw new Error('Database transaction did not commit.');

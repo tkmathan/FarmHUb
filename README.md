@@ -25,15 +25,17 @@ Run `npm run build:mobile` to write the frontend build to `apps/mobile/dist/`. R
 
 ## Development database
 
-FarmDesk uses Neon PostgreSQL in Singapore. Set the pooled runtime URL and direct migration URL in `backend/.env` using `backend/.env.example`. Keep the file local and use a restricted `farmdesk_app` role for normal runtime. See the administrator setup and target verification steps in [Database](docs/DATABASE.md#development-database).
+FarmDesk uses Neon PostgreSQL in Singapore. Keep the pooled runtime URL in `backend/.env` and the privileged direct URL and target settings in `backend/.env.migrations`. Keep both files local and use the restricted `farmdesk_app` role for runtime. See the administrator setup and target verification steps in [Database](docs/DATABASE.md#development-database).
 
 | Command | Purpose |
 | --- | --- |
 | `npm run db:check` | Verify pooled TLS connectivity, database identity and role privileges |
-| `npm run db:check -- --direct` | Verify the direct connection and compare its target with the pooled URL |
 | `npm run db:check -- --transactions` | Check pooled transactions without creating tables |
-| `npm run db:status` | Read migration state through the direct connection |
-| `npm run db:migrate` | Initialize the tracking table and apply pending SQL to the confirmed development target |
+| `node --env-file=backend/.env --env-file=backend/.env.migrations backend/scripts/check-database.js --direct` | Verify the direct connection and compare targets |
+| `node --env-file=backend/.env.migrations backend/scripts/migrations.js status` | Read configured migration state |
+| `node --env-file=backend/.env --env-file=backend/.env.migrations backend/scripts/migrations.js migrate` | Apply pending SQL to an approved target |
+
+Milestone 5 schema changes must be verified on an [isolated Neon branch](docs/DATABASE.md#migration-sequence-and-isolated-verification) before applying them to main development.
 
 `GET /api/v1/health` reports process liveness. `GET /api/v1/ready` checks PostgreSQL on demand and returns `503` when the database is unavailable. Neon can wake from idle on the first request. The mobile app calls the liveness endpoint.
 

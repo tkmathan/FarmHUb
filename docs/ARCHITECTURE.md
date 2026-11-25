@@ -73,6 +73,12 @@ Use Neon-hosted PostgreSQL in Singapore. Use one lazy `pg` pool per runtime proc
 
 `/api/v1/health` reports API liveness. `/api/v1/ready` checks the database on demand. The app does not poll readiness or send keep-alives, so Neon compute can suspend. Allow for cold starts during development. Future production needs separate resources, roles, and secrets. See [Database](DATABASE.md#development-database) for pool settings and migration workflow.
 
+## Core schema and tenant isolation
+
+The core schema separates users from organization and farm memberships. Each organization's single owner is enforced by a deferred relationship to its own membership. Employee and owner invitations enter different transactional onboarding paths. The migration role owns schema objects, and the runtime uses scoped reads with row-level security and transaction-local organization and user context.
+
+Global identity, token, recovery, and platform administration records require controlled access paths before authentication can be built. See [Database](DATABASE.md#core-schema) for entity relationships, constraints, access boundaries and isolated verification.
+
 ## Future IoT boundary
 
 Irrigation automation may use ESP32, MQTT, and LoRaWAN. Keep integration modular and distinguish live state, critical events, and historical telemetry. Define retention for routine telemetry and keep hardware safety independent of cloud connectivity. IoT implementation is deferred.
