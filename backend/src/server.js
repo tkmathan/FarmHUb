@@ -13,6 +13,7 @@ const server = app.listen(port, '127.0.0.1', () => {
 server.on('error', (error) => {
   console.error('Could not start FarmHub API:', error.code ?? 'unknown error');
   process.exitCode = 1;
+  if (process.connected) process.disconnect();
 });
 
 function shutdown() {
@@ -39,3 +40,4 @@ function shutdown() {
 
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
+if (process.connected) process.on('disconnect', shutdown);

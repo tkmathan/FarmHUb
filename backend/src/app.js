@@ -2,12 +2,14 @@ import express from 'express';
 import { query } from './database.js';
 import authRouter from './auth/routes.js';
 import platformRouter from './platform/routes.js';
+import tenantRouter from './tenant/routes.js';
 
 const app = express();
 
 app.disable('x-powered-by');
 app.use('/api/v1/auth', authRouter);
 app.use('/api/v1/platform', platformRouter);
+app.use('/api/v1/organizations', tenantRouter);
 app.use(express.json({ limit: '32kb' }));
 
 app.get('/api/v1/health', (_request, response) => {

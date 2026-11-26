@@ -7,9 +7,9 @@ FarmHub is a multi-tenant agricultural SaaS platform targeting at least 1,000 fa
 ### Tenancy, farms and language
 
 - Use organization-based tenancy for individual farmers, multi-farm owners and agricultural companies. Every organization has one structural owner and may have multiple administrators.
-- Users may access multiple authorized organizations and hold different roles at different farms. Predefined role templates support configurable permissions.
+- Users may access multiple authorized organizations and hold a different role in each organization. Each organization's role applies across that employee's assigned farms. Owners inherit access to all current and future farms in their organization.
 - Worker login accounts are optional. A future labour module will track workers independently of login identities.
-- Farms may include owned, leased and managed land. Individual parcel tenure is future work.
+- Farms may include owned, leased and managed land. Farm area is optional and manually declared. Calculated plot area and individual parcel tenure are future work. Authorized users can read archived farms through historical selection. Suspension blocks all tenant access to that organization.
 - The application is English-only.
 
 ### Authentication and registration
@@ -19,7 +19,7 @@ FarmHub is a multi-tenant agricultural SaaS platform targeting at least 1,000 fa
 - Users may have multiple device sessions, each with a maximum absolute duration of 30 days from creation.
 - Invitations expire after seven days. Password recovery is scoped to authorized administrators, with identity verification. SMS OTP and external authentication providers are out of scope.
 - Worker login accounts are optional.
-- Users may access multiple authorized farms. Roles are predefined and their permissions are configurable.
+- Users may access multiple authorized farms. Immutable global templates are the starting point for customizable organization-specific roles.
 - Authentication and onboarding must fit the zero additional spending constraint. Paid authentication services are prohibited.
 
 See [Architecture](ARCHITECTURE.md#authentication) for authentication and session behavior.
@@ -39,5 +39,5 @@ A separate desktop-first app will support advanced reporting, financial analysis
 ## Open questions
 
 - Which daily workflows, fields, validation rules, and summaries belong in the first release?
-- How do organizations, farms, and user memberships relate? Which roles may view or change data?
+- Which role permissions should govern the first operational records?
 - Which workflows must work offline, and how should pending submissions, retries, and conflicts behave?

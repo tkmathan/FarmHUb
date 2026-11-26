@@ -12,7 +12,7 @@ Use route-based lazy loading and reusable components. Prefer native browser APIs
 
 ## Authentication
 
-Authentication uses the same-origin Express API and opaque PostgreSQL-backed device sessions. Random 32-byte values travel in host-only HttpOnly cookies and are stored as SHA-256 digests. Production cookies use Secure, SameSite=Lax and the `__Host-` prefix. HTTP cookies are limited to the configured loopback development origins. Server expiry is absolute at 720 hours. Login creates a new session, accepting an invitation while signed in rotates that device token without extending expiry, and password changes or resets revoke all of the target's sessions. Session checks require an active account and do not write activity timestamps.
+Authentication uses the same-origin Express API and opaque PostgreSQL-backed device sessions. Random 32-byte values travel in host-only HttpOnly cookies and are stored as SHA-256 digests. Production cookies use Secure, SameSite=Lax and the `__Host-` prefix. Development HTTP permits configured loopback origins and a single explicit private IPv4 origin under LAN opt-in. Server expiry is absolute at 720 hours. Login creates a new session, accepting an invitation while signed in rotates that device token without extending expiry, and password changes or resets revoke all of the target's sessions. Session checks require an active account and do not write activity timestamps.
 
 All authentication POSTs require a configured exact Origin, JSON and a double-submit CSRF token. A same-origin GET supplies the CSRF token to frontend memory and sets a matching HttpOnly cookie. Auth responses use `no-store`, `no-referrer` and `nosniff`. Authentication uses no forwarded client IP headers and Express proxy trust defaults to off. Configure an explicit canonical HTTPS `AUTH_ORIGIN` in production. If deploying behind a reverse proxy, review ingress topology and trust only the known proxy addresses after confirming it overwrites forwarding headers. With default trust, a local reverse proxy shares the IP budget across its traffic.
 
@@ -22,7 +22,7 @@ A bounded in-memory limiter uses independent IP and account or token buckets whe
 
 The authentication service binds user and workspace access to a live session and current permissions. Protected tenant queries use a single transaction with local identity and tenant context. The runtime can execute controlled database functions but cannot access authentication tables directly. The credential and SQL injection boundary are documented in [Database](DATABASE.md#milestone-6-authentication-access).
 
-Owner and employee invitations expire after seven days. Links use fragments and are captured into frontend memory before being removed from the visible URL. Accepting a link does not verify independent ownership of the mobile number. Recovery is administrator-assisted and account scoped. The UI does not generate recovery links. See [Database](DATABASE.md#invitation-and-recovery-operations) for authority rules and serialized updates.
+Owner and employee invitations expire after seven days. Links use fragments and are captured into frontend memory before being removed from the visible URL. Recipients authenticate as the existing invited identity when applicable. Mobile ownership verification is out of band. Recovery is administrator-assisted and account scoped. The platform workspace issues scoped recovery links. See [Database](DATABASE.md#invitation-and-recovery-operations) for authority rules and serialized updates.
 
 ## Provisional performance targets
 
@@ -55,6 +55,8 @@ The initial gzip artifacts measured 73,014 bytes of JavaScript, 2,994 bytes of C
 ## Repository foundation
 
 The private root package uses native npm workspaces for `apps/mobile/` and `backend/` with one root lockfile. The local Vite dev server proxies `/api` to Express on loopback port 3000 by default. The health endpoint reports API availability without opening a database connection.
+
+The combined developer launcher supervises both child processes. Local mode keeps both listeners on loopback. LAN mode exposes Vite and retains the loopback API, an exact frontend Host allowlist, and exact trusted request origins. It configures the canonical link origin from the selected interface before starting either child and loads only the backend runtime environment file.
 
 The proposed long-term layout below includes future database directories. Reserve `apps/analytics/` and `packages/shared/` for future work.
 
@@ -108,6 +110,40 @@ All routes use `/api/v1/platform`, the existing session cookie, and no-store res
 Overview totals include archived organizations in total organizations, disabled identities in registered users, active farms only in active organizations, and only unexpired pending invitations. The database computes aggregates without returning record sets to JavaScript. Search supports case-insensitive organization-name substring or literal mobile-number substring. Dashboard polling is disabled.
 
 In disposable PostgreSQL with a small fixture, overview requests took 7–22 ms and organization listing took 4–15 ms. Each used two logical database queries and six PostgreSQL client commands including transaction setup and commit. These are local development measurements. The built login path totals 77,645 gzip bytes, with 74,088 bytes of JavaScript, 3,280 bytes of CSS and 277 bytes of HTML. The lazy platform JavaScript adds 4,836 gzip bytes. Capacity, coordinated rate limiting, audit retention, search indexing at scale and production proxy configuration require separate review.
+
+## Organization workspace
+
+The same mobile app loads organization administration on demand, separately from sign-in and the platform bundle. Sign-in returns a sample of up to two organizations and up to two accessible active farms per organization for automatic selection. Multiple organizations use a paginated selector. Users with both platform and tenant authority choose explicitly. Owners with zero farms open their organization dashboard. A single active farm opens directly. Owners can reach organization administration from a farm. Archives use an explicit selector. Workspace URLs carry identifiers only, and refresh and navigation resolve access against the backend.
+
+The tenant API derives effective grants from the active organization membership's role on every request. Farm-scope reads require the corresponding grant and an active assignment. Owners inherit all tenant permissions and farm access. Sessions and tenant authority are checked under the authority lock before the controlled executor installs transaction-local actor and tenant context. RLS restricts the executor to that organization. All future operational writes must check active farm status in the same transaction that writes the record, holding the shared authorization lock until commit. Archive and restore acquire the exclusive authority lock.
+
+### Tenant API
+
+Routes use the `/api/v1/organizations` prefix. Scoped paths below are relative to `/:organizationId`. Writes require exact origin, JSON and CSRF validation, use action-specific field allowlists, and are rate-limited by IP and actor. Responses use `Cache-Control: no-store`. Lists default to 25 items and cap pages at 100 with deterministic ordering and a `{items, hasMore}` response. Farm search is a literal name substring and member search is a literal mobile-number substring.
+
+| Methods | Paths | Purpose |
+| --- | --- | --- |
+| GET | `/` at the namespace root | List the caller's active organization workspaces |
+| GET, PATCH | `/` | Read tenant profile and effective permissions, or update name and contact email |
+| GET | `/overview` | Counts and declared area for accessible active farms |
+| GET, POST | `/farms` | Search active or archived farms, or create with a client request ID |
+| GET, PATCH | `/farms/:id` | Read farm details or update an active farm |
+| POST | `/farms/:id/archive`, `/farms/:id/restore` | Confirm and audit a farm lifecycle transition |
+| GET | `/members`, `/members/:id`, `/assignable-roles`, `/assignment-farms` | Browse the team and eligible assignment choices |
+| PATCH, POST | `/members/:id`, `/members/:id/deactivate`, `/members/:id/reactivate` | Apply confirmed role and assignment changes or change membership status |
+| GET, POST, PATCH | `/roles`, `/roles/:id`, `/permissions` | View templates and grants, create and edit custom roles, or list delegable permissions |
+| GET, POST | `/invitations`, `/invitations/:id/revoke` | Review, issue, replace or revoke employee invitations |
+| POST | `/members/:id/password-recovery` | Issue a recovery link for eligible single-organization staff |
+| GET | `/audit-events` | View tenant security audit events |
+
+Successful issuance returns HTTP 201 with `{data: {id, expiresAt, link}}`. Invitation input supplies `mobile`, `roleId`, `farmIds`, and optional `confirmed: true` for replacement. Recovery input supplies `reference`, `verified: true`, and `confirmed: true`. Issuance requires explicitly configured `AUTH_ORIGIN`. Links contain a fragment and use the configured origin irrespective of request routing headers. The application supplies only the token digest to PostgreSQL. Subsequent reads return ordinary record metadata. Issuance responses use `Cache-Control: no-store`.
+
+### Milestone 8 verification
+
+Disposable PostgreSQL 18.3 and the local Express API were used for timing. Seven warm calls per tenant endpoint measured 12–17 ms for overview, 10–22 ms for farm listing, 5–18 ms for farm detail, 3–16 ms for team listing, 3–18 ms for audit and 2–16 ms for profile. Each request ran six PostgreSQL client commands including transaction setup and commit, with two application queries. In the same run, platform overview took 4–17 ms and platform organization listing took 3–16 ms with six commands each. These samples use a small fixture and do not establish production capacity.
+
+The final Vite build measured 74,342 gzip bytes of initial JavaScript, 3,414 CSS bytes and 278 HTML bytes, totalling 78,034 bytes. The lazy platform bundle adds 4,834 bytes and the organization and farm bundle adds 7,209 bytes. There are no new dependencies or recurring dashboard requests.
+
 
 ## Future IoT boundary
 

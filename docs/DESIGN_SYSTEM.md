@@ -22,6 +22,12 @@ Invitation and reset links are captured from URL fragments and cleared from the 
 
 Use the existing green accent and system fonts. Place platform navigation in Home, Organizations, Users and More. More links to invitations, recovery, audit and account settings. Present lists as mobile cards with filters, bounded pagination and readable status. Distinguish the platform workspace from tenant workspaces. Require visible confirmation for sensitive changes and keep one-time links only in the issuance view.
 
+## Organization workspace
+
+Reuse the green accent, forms, mobile cards, system fonts, and visible confirmation controls. Organization navigation uses Home, Farms, Team and More. Show navigation relevant to current access and keep account settings, sign-out, and workspace switching available. Owners with no farms land on the organization overview with an Add a farm action. A single active farm opens directly and multiple active farms lead to a selector. Historical selection is explicit and archived farm details show a read-only indicator. Use labeled inputs for optional declared area and coordinates, and leave unknown area blank.
+
+Show a newly issued employee invitation or recovery link with the intended mobile number, exact expiry, and a private-sharing warning. Provide explicit copy and native share actions with manual selection as a fallback. The recovery warning explains that possession of a valid link may allow a password reset. Keep the link in component memory and clear it when the issuer dismisses the link or leaves the screen.
+
 ## Pending design
 
 Colors, typography scale, and navigation patterns need review. Define offline state copy and interaction against the approved workflows and synchronization behavior. Check the resulting screens on representative Android devices, including with limited bandwidth.

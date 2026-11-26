@@ -6,7 +6,11 @@ import { APP_NAME } from './branding.js';
 import './styles.css';
 
 const PlatformWorkspace = lazy(() => import('./platform-workspace.jsx'));
+const OrganizationWorkspace = lazy(() => import('./organization-workspace.jsx'));
+const OrganizationSelector = lazy(() => import('./organization-workspace.jsx').then((module) => ({default: module.OrganizationSelector})));
 const platformLocation = () => /^#platform(?:\/|$)/.test(location.hash) ? location.hash.slice(10) || 'home' : '';
+const organizationLocation = () => /^#organization\/[0-9a-f-]{36}(?:\/|$)/i.test(location.hash)
+  ? location.hash.slice(14).split('/') : [];
 
 const inputClass = 'min-h-12 w-full rounded-xl border border-stone-400 bg-white px-3 py-2 text-stone-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-800';
 const primary = 'min-h-12 w-full rounded-xl bg-green-900 px-4 py-3 font-semibold text-white hover:bg-green-800 disabled:opacity-55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-900';
@@ -51,6 +55,7 @@ function App() {
   const [view, setView] = useState('');
   const [workspace, setWorkspace] = useState('');
   const [platformPath, setPlatformPath] = useState(platformLocation);
+  const [organizationPath, setOrganizationPath] = useState(organizationLocation);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -103,6 +108,7 @@ function App() {
     void run(initialize);
     function openLink() {
       setPlatformPath(platformLocation());
+      setOrganizationPath(organizationLocation());
       const next = takePrivateLink();
       if (!next) { setView(''); return; }
       setLink(next);
@@ -152,10 +158,28 @@ function App() {
   }
 
   function goPlatform(path) {
+    setOrganizationPath([]);
     setWorkspace('');
     setPlatformPath(path);
     setView('');
     location.hash = 'platform/' + path;
+  }
+
+  function goOrganization(org, route = org.farms?.length === 1 ? 'farm/' + org.farms[0].id : org.farms?.length ? 'farms' : 'home') {
+    setWorkspace('');
+    setPlatformPath('');
+    setView('');
+    setOrganizationPath([org.id, ...route.split('/')]);
+    location.hash = 'organization/' + org.id + '/' + route;
+  }
+
+  function switchWorkspace(message) {
+    leavePlatform();
+    if (organizationLocation().length) history.replaceState(history.state, '', location.pathname + location.search);
+    setOrganizationPath([]);
+    setWorkspace('chooser');
+    if (message) setNotice(message);
+    void run(loadIdentity);
   }
 
   function leavePlatform() {
@@ -177,6 +201,8 @@ function App() {
 
   function markSignedOut(message) {
     leavePlatform();
+    if (organizationLocation().length) history.replaceState(history.state, '', location.pathname + location.search);
+    setOrganizationPath([]);
     setIdentity(null);
     setWorkspace('');
     setView('');
@@ -204,11 +230,14 @@ function App() {
     markSignedOut(all ? 'Signed out on all devices.' : 'Signed out.');
   });
 
-  const choices = identity?.organizations.flatMap((org) => org.farms.length
-    ? org.farms.map((farm) => ({ id: org.id + ':' + farm.id, label: org.name + ' / ' + farm.name }))
-    : [{ id: org.id, label: org.name }]) ?? [];
-  const selected = choices.find((choice) => choice.id === workspace);
-  const platformActive = Boolean(identity?.platformAccess && !link && (platformPath || choices.length === 0));
+  const organizations = identity?.organizations ?? [];
+  const platformActive = Boolean(identity?.platformAccess && !link && (
+    platformPath || (!organizationPath.length && organizations.length === 0)));
+  const autoOrganization = !identity?.platformAccess && organizations.length === 1 && workspace !== 'chooser'
+    ? organizations[0] : null;
+  const chosenId = organizationPath[0] || autoOrganization?.id;
+  const automaticRoute = autoOrganization?.farms.length === 1 ? ['farm', autoOrganization.farms[0].id]
+    : autoOrganization?.farms.length ? ['farms'] : ['home'];
   let content;
 
   if (identity === undefined || (link?.type === 'invite' && !invitation && !view)) {
@@ -288,24 +317,26 @@ function App() {
   } else if (platformActive) {
     content = <Suspense fallback={<p role="status">Loading platform administration…</p>}>
       <PlatformWorkspace path={platformPath || 'home'} go={goPlatform} leave={leavePlatform}
-        onAccount={() => goPlatform('account')} onSignOut={() => signOut()} onDenied={checkPlatform} canSwitch={choices.length > 0} />
+        onAccount={() => goPlatform('account')} onSignOut={() => signOut()} onDenied={checkPlatform} canSwitch={organizations.length > 0} />
+    </Suspense>;
+  } else if (chosenId) {
+    content = <Suspense fallback={<p role="status">Loading organization workspace…</p>}>
+      <OrganizationWorkspace key={chosenId} organizationId={chosenId}
+        route={organizationPath.length ? organizationPath.slice(1) : automaticRoute}
+        go={(route) => goOrganization({id: chosenId}, route)}
+        switchWorkspace={switchWorkspace} onSignedOut={() => markSignedOut('Your session ended. Sign in again to continue.')}
+        onAccount={() => show('change')} onSignOut={signOut} mobile={identity.mobileNumber} />
     </Suspense>;
   } else {
     content = <div className="grid gap-4">
-      {selected ? <>
-        <h2 className="text-2xl font-semibold">{selected.label}</h2>
-        <p>You're signed in to this workspace.</p>
-        <Back onClick={() => setWorkspace('')}>Switch workspace</Back>
-      </> : choices.length ? <>
+      {organizations.length ? <>
         <h2 className="text-2xl font-semibold">Choose a workspace</h2>
         <div className="grid gap-2">
           {identity.platformAccess && <button className={inputClass + ' text-left font-semibold text-green-950'}
             disabled={pending} onClick={() => goPlatform('home')}>Platform administration</button>}
-          {choices.map((choice) => <button className={inputClass + ' text-left font-semibold text-green-950'} key={choice.id}
-            disabled={pending} onClick={() => run(async () => {
-              if (await loadIdentity()) setWorkspace(choice.id);
-              else markSignedOut('Your session ended. Sign in again to continue.');
-            })}>{choice.label}</button>)}
+          <Suspense fallback={<p role="status">Loading organizations…</p>}>
+            <OrganizationSelector choose={goOrganization} />
+          </Suspense>
         </div>
       </> : <>
         <h2 className="text-2xl font-semibold">Access pending</h2>

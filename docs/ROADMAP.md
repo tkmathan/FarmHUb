@@ -4,11 +4,21 @@
 
 The mobile authentication flows and controlled database operations were verified in isolation. Migration `0004` was applied to the Singapore development branch with approval. The operator bootstrapped the first platform administrator, and live sign-in, refresh and logout passed. Platform administrators without tenant memberships saw Access pending after bootstrap.
 
-## Current milestone · Platform administration
+## Milestone 7 · Platform administration
 
 The protected workspace, organization onboarding and suspension, user lifecycle, invitations, scoped recovery and audit review are implemented for isolated verification. Migration `0005` was applied to the Singapore development branch with approval. The repeat run applied no pending migrations.
 
 Live verification confirmed platform navigation, audited organization onboarding and owner acceptance, and audited suspension and reactivation. The first development organization remains active with the same owner, one active membership, and zero farms. Runtime restrictions and RLS were verified on Neon. The suspended-state access probe was verified in isolation. Native sharing on a physical device remains pending.
+
+## Milestone 8 · Organization and farm management
+
+**Complete.** The operator approved closure on November 26, 2026.
+
+The workspace covers organization profiles, farm and archive management, organization roles, team assignments, employee onboarding, recovery, and tenant audit. Migration `0006` was applied with approval to the Singapore development branch named `production`. Six migrations are applied and zero are pending. Post-apply checks confirmed preserved records, restricted runtime access, RLS, and live health and readiness. The authenticated owner walkthrough passed, and the operator created the first development farm. Canonical area, the creation audit event, adaptive single-farm entry, session persistence and owner administration navigation were verified.
+
+Land-area summaries use two-decimal formatting while preserving canonical area on unchanged edits. Windows local and private Wi-Fi startup commands passed host-side verification. The operator confirmed physical-phone access, sign-in, and session persistence after refresh. The platform-only browser session reached platform administration and received a tenant-access denial for the farm workspace.
+
+The existing employee accepted an invitation under Organization member. After deactivation and reactivation, the same membership and its sole Arudhra Farms assignment are active under Farm Viewer with only Read farm profile. Role and assignment audit events were verified. The live owner platform request was denied. The separate employee browser walkthrough verified direct farm entry, refresh, the read-only farm profile, and denial of organization and platform administration. Remaining release-readiness work is recorded in [Decisions](DECISIONS.md#remaining-technical-debt).
 
 ## Proposed Phase 1 sequence · Mobile operations
 

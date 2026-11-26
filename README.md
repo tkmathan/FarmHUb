@@ -8,6 +8,14 @@ The repository contains the mobile and API foundation. Development uses Windows 
 
 Use Node.js 24.10+ and npm 10+. Authentication uses Node's native asynchronous Argon2id. Run commands from the repository root. On Windows PowerShell, use `npm.cmd` in place of `npm` if script execution policy blocks `npm.ps1`.
 
+Run `npm run dev` to start the backend and mobile frontend together with labeled output. Open the printed local URL. Ctrl+C stops both processes. If `npm.cmd` on Windows asks whether to terminate the batch job, answer Y. The individual startup commands below remain available. Set `FARMDESK_DEV_API_PORT` and `FARMDESK_DEV_WEB_PORT` if the defaults are occupied.
+
+### Private Wi-Fi development
+
+Run `npm run dev:lan` from the root. If several private IPv4 addresses are available, set `FARMDESK_LAN_HOST` to the address of the Wi-Fi adapter in the current PowerShell session, then rerun the command. Open the printed LAN URL on a phone using the same trusted private Wi-Fi. The API listens only on loopback and Vite proxies `/api`. Permit the Vite port through Windows Firewall for the Private profile and local subnet only. Keep Public firewall access and router port forwarding disabled.
+
+The launcher sets an explicit canonical `AUTH_ORIGIN` used for invitation and recovery links. The LAN mode additionally permits the exact printed loopback origin for local development requests. If supplying `AUTH_ORIGIN` yourself, use the printed canonical origin. Origin and CSRF validation remain required. LAN HTTP is unencrypted and intended for trusted development networks. Mobile browsers may restrict geolocation, clipboard writes, native sharing, and service workers on this address. Use manual link copy if needed. Use production HTTPS for secure-context features and production authentication.
+
 ```sh
 npm ci
 ```
@@ -48,6 +56,12 @@ Authentication requires migration `0004_authentication_access.sql`. Apply it to 
 ## Platform administration
 
 Platform administrators use the protected workspace in the mobile app. Migration `0005_platform_operations.sql` is required for platform access. Migration `0005` has been applied to the Singapore development branch. See the [platform API and workspace](docs/ARCHITECTURE.md#platform-workspace) and [database operations](docs/DATABASE.md#milestone-7-platform-operations).
+
+## Organization and farm management
+
+Milestone 8 adds a conditionally loaded organization workspace and the `/api/v1/organizations` API. Migration `0006_tenant_management.sql` is required to use this checkout with a database. It has been applied to the main Singapore development branch. Use a disposable PostgreSQL 18 database or an approved isolated Neon branch for write verification. See [tenant authority and routes](docs/ARCHITECTURE.md#organization-workspace) and [migration details](docs/DATABASE.md#milestone-8-tenant-management).
+
+Set `AUTH_ORIGIN` explicitly before issuing employee invitation or tenant recovery links. For local testing, use the exact frontend origin you open in the browser, such as `http://localhost:5173`.
 
 ## Project documentation
 

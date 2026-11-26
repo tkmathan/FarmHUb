@@ -188,3 +188,41 @@ Use the existing migration runner against a disposable or isolated database to v
 ### Open decisions
 
 Confirm which owner transitions require additional approval, broader delegated permission management rules, audit retention and backup and restore objectives. Operational tenancy and financial precision remain to be designed.
+
+## Milestone 8 tenant management
+
+Migration `0006_tenant_management.sql` extends the existing schema and leaves migrations `0001`–`0005` intact. It adds a tenant execution role and controlled functions, a tenant-aware invitation-to-farm assignment table, lifecycle and audit support, and indexes for farm and audit pagination. Runtime keeps its existing tenant read grants, RLS and function execution grants. The non-login tenant executor owns its controlled entry point, has narrowly scoped write grants, and uses transaction-local organization and user IDs. Only the migration role owns application tables. The Singapore development database is on `0006`.
+
+### One role per organization
+
+The original schema stores both an organization role and a required role on each farm membership. It also ties permission scope to role scope. The forward migration makes the legacy farm role reference nullable, preserves its historical values, and removes it from effective authorization. New farm assignments omit that role. Organization roles can hold farm-scope permission grants through a separate role-scope key. Permission scope stays part of the permission catalogue and still determines whether the requested action needs a farm assignment. Owner authority follows the protected organization owner reference.
+
+Global templates and existing organization copies remain immutable. Custom organization roles may be cloned from either template scope and edited through the controlled function. Delegated administrators can grant only permissions they hold. The owner controls delegation of role and team administration. Delegated administrators cannot modify their own role, manage privileged peers, or grant access beyond their assigned farms. An owner may grant any implemented tenant permission. Role removal is excluded from this milestone. Legacy per-farm grants are historical only and need explicit reconciliation into organization roles if an environment contains them.
+
+### Profiles, farms and declared area
+
+Tenant profile edits allow name and contact email. Farm profiles use the existing table and validation for paired coordinates and IANA timezones, and a tenant-scoped request ID prevents duplicate creation. Farm names are searchable. Country defaults from the organization, time zone defaults to Asia/Kolkata and the preferred unit defaults to acres. Existing schema has no description field.
+
+Convert a decimal string in PostgreSQL using NUMERIC multiplication, round once to the nearest 0.001 m² with half ties rounded up, and store in `numeric(18,3)`. Keep null for unknown and store a declared zero as 0.000. The overview reports the sum of known areas and counts active farms with unknown area. The preferred unit is retained. Summary views group thousands, show at most two decimals, and use a less-than threshold when a positive amount would round to zero. Edit fields use an independent conversion. Existing area is preserved when the edit field is untouched, including a unit-only change.
+
+| Unit | Square metres per unit |
+| --- | ---: |
+| Acre | 4046.8564224 |
+| Cent | 40.468564224 |
+| Hectare | 10000 |
+| Square metre | 1 |
+| Square foot | 0.09290304 |
+
+Archive and restore require distinct confirmed operations. Archived farms remain readable to the owner and assigned users with farm profile permission. Archiving preserves assignments, and restoration retains them. The existing active-workspace authority check rejects archived farms. Future operational mutations must check the active farm status and hold the shared authority lock through commit. Farm lifecycle and assignment changes acquire the exclusive lock, preventing a protected mutation from passing its check concurrently and committing after an archive.
+
+### Membership, invitations and recovery
+
+Deactivation removes active farm assignments and tenant access while preserving the account, other memberships and historical rows. Reactivation requires a fresh role and explicit assignment list. A single membership edit or invitation supports up to 100 selected farms. A pre-existing membership with more active assignments cannot use the replacement edit path.
+
+Employee invitations bind the intended mobile number, current role grants, the membership revision and tenant-constrained farm IDs. Acceptance rechecks issuer authority and farm eligibility, rejects active memberships, serializes concurrent attempts, and activates the membership and approved assignments atomically. Legacy pending employee invitations without a role snapshot are ineligible. Owner onboarding uses its existing separate path. Invitation lists expose status and timing without token digests.
+
+Tenant recovery narrows the existing 30-minute reset flow. A scope stored with the reset verifies the issuer and the target's sole active organization again at validation and consumption. Owner and multi-organization account recovery uses existing platform authority. Platform accounts still require the separate operator procedure. Successful consumption revokes existing sessions. Tenant issuance records the tenant audit event in the same transaction. An operator must verify identity out of band and enter the approved opaque verification reference.
+
+Tenant audit events cover profile, farm, membership, assignment, role, invitation and recovery mutations. The restricted tenant viewer returns paginated event metadata from the requesting organization. Platform-only events, secrets and verification references are excluded.
+
+Issuance returns the authoritative expiry from the committed database transaction. The application generates the token and supplies its SHA-256 digest as a bound value. PostgreSQL never receives the raw token or full link. Employee invitation and tenant recovery expiry are seven days and 30 minutes respectively.

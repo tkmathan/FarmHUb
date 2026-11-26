@@ -1,19 +1,29 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
+import { isIPv4 } from 'node:net';
 import { newToken, tokenDigest } from './credentials.js';
 
 const defaults = ['http://localhost:5173', 'http://127.0.0.1:5173'];
 const localHosts = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+export function isPrivateDevelopmentAddress(host) {
+  if (!isIPv4(host)) return false;
+  const [first, second] = host.split('.').map(Number);
+  return first === 10 || (first === 172 && second >= 16 && second <= 31) || (first === 192 && second === 168);
+}
 
 function settings() {
   const origin = process.env.AUTH_ORIGIN;
   const production = process.env.NODE_ENV === 'production';
   if (!origin && !production) return { origins: defaults, secure: false };
   const url = new URL(origin);
-  const localHttp = !production && url.protocol === 'http:' && localHosts.has(url.hostname);
+  const lanHttp = process.env.NODE_ENV === 'development' && process.env.FARMDESK_DEV_LAN === '1'
+    && url.protocol === 'http:' && isPrivateDevelopmentAddress(url.hostname);
+  const localHttp = !production && url.protocol === 'http:' && (localHosts.has(url.hostname) || lanHttp);
   if (origin !== url.origin || (!localHttp && url.protocol !== 'https:')) {
     throw new Error('AUTH_ORIGIN must be a canonical HTTPS origin or a local development HTTP origin.');
   }
-  return { origins: [origin], secure: !localHttp };
+  const loopback = 'http://localhost' + (url.port ? ':' + url.port : '');
+  return { origins: lanHttp ? [origin, loopback] : [origin], secure: !localHttp };
 }
 
 export function applicationOrigin() {
