@@ -1,1 +1,197 @@
 @import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  --fh-primary: #176b43;
+  --fh-primary-dark: #105234;
+  --fh-primary-light: #eaf4ed;
+  --fh-background: #f4f6f4;
+  --fh-surface: #fff;
+  --fh-border: #dce3dd;
+  --fh-control-border: #738377;
+  --fh-text: #17221b;
+  --fh-muted: #59645b;
+  --fh-error: #b91c1c;
+  --fh-focus: #1d4ed8;
+  --fh-width: 32rem;
+}
+
+body { background: var(--fh-background); }
+.fh-shell {
+  inline-size: min(100%, var(--fh-width));
+  min-block-size: 100vh;
+  min-block-size: 100dvh;
+  margin-inline: auto;
+  background: var(--fh-background);
+  color: var(--fh-text);
+  overflow-wrap: anywhere;
+}
+.fh-header {
+  background: var(--fh-surface);
+  border-block-end: 1px solid var(--fh-border);
+  padding: calc(1rem + env(safe-area-inset-top, 0px)) max(1rem, env(safe-area-inset-right, 0px))
+    1rem max(1rem, env(safe-area-inset-left, 0px));
+}
+.fh-header p { color: var(--fh-muted); }
+.fh-shell h1, .fh-form-title { font-size: 1.5rem; line-height: 1.3; font-weight: 650; }
+.fh-header h1:focus { outline: none; }
+.fh-shell h2, .fh-sheet h2 { font-size: 1.125rem; font-weight: 650; }
+.fh-content {
+  display: grid;
+  align-content: start;
+  gap: .75rem;
+  padding: 1rem max(1rem, env(safe-area-inset-right, 0px)) 1rem max(1rem, env(safe-area-inset-left, 0px));
+}
+.fh-header + .fh-content { padding-block-end: calc(7rem + env(safe-area-inset-bottom, 0px)); }
+.fh-bottom {
+  position: fixed;
+  z-index: 2;
+  inset-inline-start: 50%;
+  inset-block-end: 0;
+  translate: -50% 0;
+  inline-size: min(100%, var(--fh-width));
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  background: var(--fh-surface);
+  border-block-start: 1px solid var(--fh-border);
+  padding: .25rem env(safe-area-inset-right, 0px) calc(.25rem + env(safe-area-inset-bottom, 0px))
+    env(safe-area-inset-left, 0px);
+}
+.fh-bottom button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 4rem;
+  gap: .25rem;
+  padding: .25rem;
+  font-size: .8125rem;
+  line-height: 1.15;
+  color: var(--fh-muted);
+  border-radius: .5rem;
+  cursor: pointer;
+}
+.fh-bottom button[aria-current="page"] { background: var(--fh-primary-light); color: var(--fh-primary-dark); font-weight: 750; }
+.fh-bottom button:disabled { cursor: default; opacity: .65; }
+.fh-bottom :focus-visible { outline-offset: -3px; }
+.fh-card {
+  display: grid;
+  gap: .75rem;
+  min-inline-size: 0;
+  padding: 1rem;
+  border: 1px solid var(--fh-border);
+  border-radius: .75rem;
+  background: var(--fh-surface);
+}
+.fh-facts { display: grid; gap: .75rem; }
+.fh-facts dt, .fh-field p { color: var(--fh-muted); font-size: .875rem; }
+.fh-number { font-size: 1.5rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.fh-badge {
+  display: inline-block;
+  inline-size: fit-content;
+  padding: .25rem .5rem;
+  border-radius: .5rem;
+  color: var(--fh-primary-dark);
+  background: var(--fh-primary-light);
+}
+.fh-menu { display: grid; gap: .5rem; }
+.fh-menu .fh-button { inline-size: 100%; justify-content: start; }
+.fh-actions, .fh-form-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+.fh-date-navigation { display: grid; gap: .75rem; }
+.fh-action-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+}
+.fh-action-grid li { display: grid; min-inline-size: 0; }
+.fh-action-card {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: .5rem;
+  min-block-size: 6rem;
+  padding: .75rem;
+  border: 1px solid var(--fh-control-border);
+  border-radius: .75rem;
+  background: var(--fh-surface);
+  color: var(--fh-text);
+  text-align: start;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.fh-action-card:focus-visible { outline: 2px solid var(--fh-focus); outline-offset: 2px; }
+.fh-action-icon {
+  display: grid;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: .5rem;
+  background: var(--fh-primary-light);
+  color: var(--fh-primary-dark);
+}
+.fh-action-icon[data-tone="blue"] { background: #e8eefc; color: #1e40af; }
+.fh-action-icon[data-tone="amber"] { background: #fdf1db; color: #854d0e; }
+.fh-action-icon[data-tone="purple"] { background: #f2eafa; color: #6b21a8; }
+.fh-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  min-block-size: 3rem;
+  min-inline-size: 3rem;
+  padding: .5rem .75rem;
+  border: 1px solid var(--fh-control-border);
+  border-radius: .5rem;
+  background: var(--fh-surface);
+  color: var(--fh-primary-dark);
+  font-weight: 650;
+  cursor: pointer;
+  text-align: start;
+}
+.fh-button:hover, .fh-button[aria-pressed="true"] { background: var(--fh-primary-light); }
+.fh-button.fh-primary { border-color: var(--fh-primary); color: white; background: var(--fh-primary); }
+.fh-button.fh-primary:hover { background: var(--fh-primary-dark); }
+.fh-button.fh-danger, .fh-error, .fh-field [role="alert"] { color: var(--fh-error); }
+.fh-button:disabled { cursor: default; opacity: .65; }
+.fh-button:focus-visible, .fh-bottom button:focus-visible, .fh-field :focus-visible {
+  outline: 2px solid var(--fh-focus);
+  outline-offset: 2px;
+}
+.fh-bottom button:focus-visible { outline-offset: -3px; }
+.fh-form-page, .fh-form-page form, .fh-form-page fieldset, .fh-field { display: grid; gap: .75rem; min-inline-size: 0; }
+.fh-form-page { padding-block-end: env(safe-area-inset-bottom, 0px); }
+.fh-field { gap: .25rem; }
+.fh-field label { font-size: .875rem; font-weight: 600; }
+.fh-field :is(input, select, textarea) {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 3rem;
+  padding: .5rem .75rem;
+  border: 1px solid var(--fh-control-border);
+  border-radius: .5rem;
+  background: var(--fh-surface);
+  color: var(--fh-text);
+}
+.fh-sheet {
+  position: fixed;
+  inset: auto 0 0;
+  margin-inline: auto;
+  inline-size: min(100%, var(--fh-width));
+  max-inline-size: 100%;
+  max-block-size: 85vh;
+  max-block-size: 85dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
+  border-radius: 1.25rem 1.25rem 0 0;
+  background: var(--fh-surface);
+  color: var(--fh-text);
+}
+.fh-sheet::backdrop { background: rgb(23 34 27 / 55%); }
+.fh-sheet header { display: flex; justify-content: space-between; align-items: center; gap: .75rem; margin-block-end: .75rem; }
+
+@media (max-height: 26rem) and (orientation: landscape) {
+  .fh-bottom button { min-block-size: 3rem; }
+}

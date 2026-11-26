@@ -120,6 +120,38 @@ On November 26, 2026, the operator approved closure after functional acceptance 
 - Live mutation-denial testing for employee access. The employee browser acceptance used read-only probes.
 - Production deployment and security hardening.
 
+## Milestone 9 mobile design system and navigation
+
+Keep the operations workspace light and centered at mobile width. Put the current farm first on Home and use Home, Operations, Add, Records and More for navigation. Compose sections from current capabilities. Keep future modules hidden and keep Add visible but disabled when there are no available entry actions. Put farm switching under More and always open Home after a switch. Use full-screen forms and modal sheets where appropriate, with an optional repeat-entry path for suitable forms. Organization and platform administration retain their separate navigation and authorization.
+
+Seven frontend tests and the disposable PostgreSQL authentication and authorization regression suite passed. Chrome fixtures covered navigation history, refreshing, guarded forms, validation failure, switching with a delayed response, viewer restrictions, archive, revocation, suspension, session expiry, and platform and organization selection. Emulated widths were 320, 360, 390, 430, 768 and 1200 px, with a landscape and increased text-size probe. A fixture-only action exercised modal focus, Escape and Back dismissal, and Save and Add Another. Selected palette combinations passed the contrast calculation. A full assistive-technology or WCAG audit has not been performed.
+
+Read-only Neon checks confirmed six migrations applied and zero pending, unchanged tenant records, scoped runtime grants, and RLS enforcement. Live owner and Farm Viewer browser sessions showed Arudhra Farms and 15.37 acres with disabled Add. Owner administration was reachable, and the viewer profile was read-only with no organization administration action. The viewer's platform request was denied. Platform-only sign-in and isolation were exercised on disposable PostgreSQL. Host-side Windows local and LAN checks passed.
+
+The operator confirmed all 13 checks on a physical Android phone. Login and session refresh, farm name and area display, font size and outdoor readability, bottom navigation and touch comfort, disabled Add, Operations and Records, the More menu and farm profile, organization administration, account settings, Android back navigation, keyboard behavior, absence of horizontal overflow, and logout all passed.
+
+### FarmDesk reference for the first release
+
+Use the original FarmDesk application as the functional and usability reference and pursue essential daily workflow parity as the proposed first usable FarmHub release objective. Favor large two-column cards, tinted module icons, and Attendance, Payments, Sales and Expenses as primary daily actions. Include Schedule Task and Log Crop Health as important shortcuts when implemented. Plan seven- and thirty-day upcoming-task filters, Present/Half Day/Absent attendance, previous and next day navigation with Today, and Done, Skip and Postpone/Edit task actions. Prefer contextual fields, native dates, minimal typing and consistent Save controls. Use the tagline **Made by a Farmer, For Farmers**.
+
+Milestone 9 adds reusable card, choice and date patterns while retaining the twelve approved decisions and the current milestone sequence. The existing FarmHub architecture remains the implementation foundation. Agricultural business modules and their records remain deferred.
+
+### Milestone 9 final verification
+
+On November 26, 2026, the operator formally accepted Milestone 9 with the verification limitations and outstanding technical debt recorded below. Closure preserves all twelve approved design decisions, the FarmDesk usability principles, and the existing milestone order.
+
+The final checkout passed all eight repository tests, the mobile production build, and Git whitespace checks. The npm audit reported zero known vulnerabilities. A pattern scan of changed files, generated frontend assets, and sampled local logs found no database credentials, private keys, GitHub tokens, or raw session, CSRF, invitation, and reset tokens. The local environment files and build output are ignored. Applied migrations, dependency manifests, the lockfile, and the development launcher match the Milestone 8 checkpoint. The build retains its two existing Lucide module-directive warnings.
+
+The disposable Chrome and PostgreSQL rerun passed navigation and history, refresh, owner and permission-based viewer access, archived-farm behavior, assignment revocation, organization suspension, platform isolation, and multiple organization and workspace selection. A switch during a delayed farm request opened Home and the prior response did not overwrite the selected farm. The farm form retained values after validation failure and guarded unsaved edits. The separate fixture passed enabled Add, modal focus and restoration, Escape and Back dismissal, and repeat entry with contextual defaults and separate submission identities. Responsive checks covered 320, 360, 390, 430, 768 and 1200 px, centered desktop layout, and a landscape probe with increased text size. The operator's 13 physical-phone results above apply to the live workflow.
+
+The existing HTTP suite passed against a fresh disposable PostgreSQL cluster running migrations 0001–0006. It covered Origin and CSRF, invitation issuance and acceptance, recovery expiry and replay rejection, session revocation, tenant and platform authorization, runtime privilege restrictions, and token redaction in sampled logs and audit records. Session expiry passed in Chrome. Browser invitation and password recovery flows were not separately rerun during final verification.
+
+The live read-only runner matched all six checked-in migration checksums and found zero pending migrations. Neon showed one active organization, one active owner, one active platform administrator, one active farm, and the active Farm Viewer membership with only `farm.profile.read` and Arudhra Farms as its sole active assignment. Arudhra Farms retains 62,200.183 m² and the acre display preference. The restricted runtime role remained functional with no owner, elevated role, schema creation or RLS bypass privileges. Thirteen relations have RLS enabled and an unscoped runtime query saw zero farms. Health and readiness each returned HTTP 200 and anonymous session lookup returned HTTP 401. This rerun used read-only queries and did not perform live mutations.
+
+The final initial assets total 80,552 gzip bytes against the 78,042-byte baseline. The authenticated farm path requests the entry assets, farm workspace and shared farm form chunk, totaling 87,818 gzip bytes with HTML. The architecture notes retain the individual measurements.
+
+Windows local and LAN startup and physical LAN access passed earlier. With Wi-Fi and a virtual adapter present, the final check reproduced the launcher requiring `FARMDESK_LAN_HOST`. Automatic adapter preference remains pending. Full assistive-technology and WCAG testing, dedicated reduced-motion and safe-area device checks, and exhaustive long-label, long-name and large-number layout testing remain open. Native sharing and other secure-context APIs remain subject to LAN HTTP browser restrictions. The Milestone 8 release-readiness debt above remains open, including scale and latency benchmarks, platform MFA, coordinated rate limiting, backups and restores, native sharing, live employee mutation-denial testing, and production hardening and deployment.
+
 ## Unresolved
 
 - Phase 1 workflows, required summaries, entities, roles, and membership rules.

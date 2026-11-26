@@ -20,6 +20,14 @@ Land-area summaries use two-decimal formatting while preserving canonical area o
 
 The existing employee accepted an invitation under Organization member. After deactivation and reactivation, the same membership and its sole Arudhra Farms assignment are active under Farm Viewer with only Read farm profile. Role and assignment audit events were verified. The live owner platform request was denied. The separate employee browser walkthrough verified direct farm entry, refresh, the read-only farm profile, and denial of organization and platform administration. Remaining release-readiness work is recorded in [Decisions](DECISIONS.md#remaining-technical-debt).
 
+## Milestone 9 · Mobile design system and navigation
+
+**Complete.** The operator formally approved closure on November 26, 2026, with the recorded verification limitations and outstanding technical debt.
+
+The farm operations shell adds permission-aware navigation and shared interaction patterns. Agricultural modules and operational permissions remain outside this milestone. The operator confirmed all 13 physical Android acceptance checks passed.
+
+Final verification recorded eight passing repository tests, disposable Chrome and PostgreSQL regressions, a successful production build, zero known npm vulnerabilities, and six checksum-matched live migrations with zero pending. Read-only Neon checks confirmed the expected farm, membership and permissions. Initial production assets total 80,552 gzip bytes and the authenticated farm path totals 87,818 gzip bytes. Automatic Windows LAN adapter selection, full accessibility verification, and device edge-case coverage remain pending. See [final verification](DECISIONS.md#milestone-9-final-verification) and [remaining technical debt](DECISIONS.md#remaining-technical-debt).
+
 ## Proposed Phase 1 sequence · Mobile operations
 
 1. Approve the first operational workflow, required data and summary, organization and farm roles, and offline behavior.

@@ -32,6 +32,14 @@ Platform administrators manage organization onboarding, suspension, user status,
 
 Deliver a mobile-first PWA for fast daily data entry and minimal operational summaries. Optimize for affordable Android devices, unreliable connectivity, low bandwidth, one-handed use, and outdoor readability. Extensive analytics and complex reporting are outside Phase 1 scope.
 
+The operations workspace keeps the current farm as the Home heading. Bottom navigation offers Home, Operations, Add, Records and More. It shows available capabilities, leaves Add visibly disabled when no entry action is available, and keeps farm switching in More. Each farm switch opens the newly selected farm on Home.
+
+### Proposed first usable release
+
+The original FarmDesk application is the functional and usability reference. The proposed initial release objective is parity with its essential daily workflows through the current FarmHub architecture. Attendance, Payments, Sales and Expenses are the primary daily actions. Schedule Task and Log Crop Health are important operational shortcuts. Upcoming tasks can be filtered to seven or thirty days. Task actions include Done, Skip and Postpone/Edit.
+
+Attendance should support one-tap Present, Half Day and Absent choices, with Previous day, Next day and Today navigation. Forms should adapt fields to context, offer simple native date selection with a Today shortcut, and minimize typing. The FarmHub tagline is **Made by a Farmer, For Farmers**. This objective does not change the milestone sequence. Milestone 9 prepares shared interface patterns, and agricultural workflows appear when implemented and authorized.
+
 ### Phase 2 · Desktop analytics
 
 A separate desktop-first app will support advanced reporting, financial analysis, historical trends, and multi-farm comparisons. Both apps will share the backend, database, authentication, and business logic. Phase 2 is deferred.

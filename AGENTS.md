@@ -9,5 +9,6 @@
 - Follow [PRODUCT.md](docs/PRODUCT.md) and [ROADMAP.md](docs/ROADMAP.md) for scope. Get clarification on missing business rules before implementing them.
 - Enforce backend authentication, organization and farm authorization, input validation, and least privilege. Use parameterized SQL and protect credentials and sensitive log data. Follow [DATABASE.md](docs/DATABASE.md).
 - Follow [DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) for mobile behavior. Keep bundles and requests small and measure performance against the architecture targets.
+- Register shipped farm capabilities centrally. Keep future modules out of navigation until their destinations and authorization checks exist. Preserve farm-scoped state isolation on navigation and switching.
 - Verify changes and test affected security boundaries. Record significant decisions in [DECISIONS.md](docs/DECISIONS.md). Report verification, assumptions, errors, blockers, and incomplete work.
 - Commit, push, or deploy only with approval.

@@ -1,12 +1,14 @@
-import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ArrowLeft, Eye, EyeOff, Sprout } from 'lucide-react';
 import { AuthError, currentUser, postAuth } from './auth-api.js';
 import { APP_NAME } from './branding.js';
+import { farmLocation } from './farm-navigation.js';
 import './styles.css';
 
 const PlatformWorkspace = lazy(() => import('./platform-workspace.jsx'));
 const OrganizationWorkspace = lazy(() => import('./organization-workspace.jsx'));
+const FarmWorkspace = lazy(() => import('./farm-workspace.jsx'));
 const OrganizationSelector = lazy(() => import('./organization-workspace.jsx').then((module) => ({default: module.OrganizationSelector})));
 const platformLocation = () => /^#platform(?:\/|$)/.test(location.hash) ? location.hash.slice(10) || 'home' : '';
 const organizationLocation = () => /^#organization\/[0-9a-f-]{36}(?:\/|$)/i.test(location.hash)
@@ -60,6 +62,22 @@ function App() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const busy = useRef(false);
+  const routeGuard = useRef(null);
+  const acceptedHash = useRef(location.hash);
+  const acceptedIndex = useRef(history.state?.farmRouteIndex ?? 0);
+  const registerGuard = useCallback((guard) => {
+    routeGuard.current = guard;
+    return () => { if (routeGuard.current === guard) routeGuard.current = null; };
+  }, []);
+  const canLeave = () => !routeGuard.current || routeGuard.current();
+
+  function updateHash(path) {
+    const next = '#' + path;
+    if (location.hash === next) return;
+    acceptedHash.current = next;
+    acceptedIndex.current++;
+    history.pushState({...history.state, farmRouteIndex: acceptedIndex.current}, '', next);
+  }
 
   async function loadIdentity() {
     try {
@@ -105,11 +123,28 @@ function App() {
   }
 
   useEffect(() => {
+    if (!Number.isInteger(history.state?.farmRouteIndex)) {
+      history.replaceState({...history.state, farmRouteIndex:acceptedIndex.current}, '');
+    }
     void run(initialize);
     function openLink() {
+      const index = history.state?.farmRouteIndex;
+      if (location.hash !== acceptedHash.current && !canLeave()) {
+        if (Number.isInteger(index) && index !== acceptedIndex.current) {
+          history.go(acceptedIndex.current - index);
+        } else {
+          history.replaceState({...history.state, farmRouteIndex: acceptedIndex.current}, '',
+            location.pathname + location.search + acceptedHash.current);
+        }
+        return;
+      }
+      if (Number.isInteger(index)) acceptedIndex.current = index;
+      else history.replaceState({...history.state, farmRouteIndex: ++acceptedIndex.current}, '');
+      acceptedHash.current = location.hash;
       setPlatformPath(platformLocation());
       setOrganizationPath(organizationLocation());
       const next = takePrivateLink();
+      acceptedHash.current = location.hash;
       if (!next) { setView(''); return; }
       setLink(next);
       setInvitation(null);
@@ -158,25 +193,29 @@ function App() {
   }
 
   function goPlatform(path) {
+    if (!canLeave()) return;
     setOrganizationPath([]);
     setWorkspace('');
     setPlatformPath(path);
     setView('');
-    location.hash = 'platform/' + path;
+    updateHash('platform/' + path);
   }
 
   function goOrganization(org, route = org.farms?.length === 1 ? 'farm/' + org.farms[0].id : org.farms?.length ? 'farms' : 'home') {
+    if (!canLeave()) return;
     setWorkspace('');
     setPlatformPath('');
     setView('');
     setOrganizationPath([org.id, ...route.split('/')]);
-    location.hash = 'organization/' + org.id + '/' + route;
+    updateHash('organization/' + org.id + '/' + route);
   }
 
   function switchWorkspace(message) {
+    if (!canLeave()) return;
     leavePlatform();
     if (organizationLocation().length) history.replaceState(history.state, '', location.pathname + location.search);
     setOrganizationPath([]);
+    acceptedHash.current = location.hash;
     setWorkspace('chooser');
     if (message) setNotice(message);
     void run(loadIdentity);
@@ -238,6 +277,8 @@ function App() {
   const chosenId = organizationPath[0] || autoOrganization?.id;
   const automaticRoute = autoOrganization?.farms.length === 1 ? ['farm', autoOrganization.farms[0].id]
     : autoOrganization?.farms.length ? ['farms'] : ['home'];
+  const selectedRoute = organizationPath.length ? organizationPath.slice(1) : automaticRoute;
+  const selectedFarm = farmLocation(selectedRoute);
   let content;
 
   if (identity === undefined || (link?.type === 'invite' && !invitation && !view)) {
@@ -319,10 +360,18 @@ function App() {
       <PlatformWorkspace path={platformPath || 'home'} go={goPlatform} leave={leavePlatform}
         onAccount={() => goPlatform('account')} onSignOut={() => signOut()} onDenied={checkPlatform} canSwitch={organizations.length > 0} />
     </Suspense>;
+  } else if (chosenId && selectedFarm) {
+    return <Suspense fallback={<main className="fh-shell fh-content"><p role="status">Loading farm workspace…</p></main>}>
+      <FarmWorkspace key={chosenId + '/' + selectedFarm.id} organizationId={chosenId} location={selectedFarm}
+        go={(route) => goOrganization({id:chosenId}, route)} registerGuard={registerGuard}
+        switchWorkspace={switchWorkspace} canSwitchWorkspace={identity.platformAccess || organizations.length > 1}
+        onSignedOut={() => markSignedOut('Your session ended. Sign in again to continue.')}
+        onAccount={() => show('change')} onSignOut={signOut} mobile={identity.mobileNumber} notice={notice} appError={error} />
+    </Suspense>;
   } else if (chosenId) {
     content = <Suspense fallback={<p role="status">Loading organization workspace…</p>}>
       <OrganizationWorkspace key={chosenId} organizationId={chosenId}
-        route={organizationPath.length ? organizationPath.slice(1) : automaticRoute}
+        route={selectedRoute} registerGuard={registerGuard}
         go={(route) => goOrganization({id: chosenId}, route)}
         switchWorkspace={switchWorkspace} onSignedOut={() => markSignedOut('Your session ended. Sign in again to continue.')}
         onAccount={() => show('change')} onSignOut={signOut} mobile={identity.mobileNumber} />
@@ -354,7 +403,7 @@ function App() {
     <section className="w-full max-w-md rounded-3xl bg-stone-50 p-5 shadow-xl sm:p-8">
       <header className="mb-6 flex items-center gap-3 border-b border-stone-200 pb-5">
         <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-green-100 text-green-950"><Sprout size={25} aria-hidden="true" /></span>
-        <div><h1 className="text-2xl font-bold tracking-tight">{APP_NAME}</h1><p className="text-sm text-stone-700">Mobile Farm Operations</p></div>
+        <div><h1 className="text-2xl font-bold tracking-tight">{APP_NAME}</h1><p className="text-sm text-stone-700">{identity ? 'Mobile Farm Operations' : 'Made by a Farmer, For Farmers'}</p></div>
       </header>
       {error && <p className="mb-4 rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-red-950" role="alert">{error}</p>}
       {notice && <p className="mb-4 rounded-xl bg-green-100 px-3 py-2 text-green-950" role="status">{notice}</p>}

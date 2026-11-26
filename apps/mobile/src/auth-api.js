@@ -50,7 +50,7 @@ export function platformRequest(path, method = 'GET', body) {
   return method === 'GET' ? call(path, {}, namespace) : write(path, body, method, namespace);
 }
 
-export function organizationRequest(path, method = 'GET', body) {
+export function organizationRequest(path, method = 'GET', body, options = {}) {
   const namespace = '/api/v1/organizations';
-  return method === 'GET' ? call(path, {}, namespace) : write(path, body, method, namespace);
+  return method === 'GET' ? call(path, options, namespace) : write(path, body, method, namespace);
 }

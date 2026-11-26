@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { organizationRequest } from './auth-api.js';
-import { areaUnits, editableLandArea, formatLandArea, landAreaPatch } from './land-area.js';
+import { formatLandArea } from './land-area.js';
+import FarmForm from './farm-form.jsx';
 
 const buttonLayout = 'min-h-11 rounded-xl border border-green-900 px-3 py-2 text-left font-semibold disabled:opacity-50';
 const button = buttonLayout + ' text-green-950';
@@ -135,86 +136,6 @@ function FarmList({base, archived, can, go, revision}) {
   </>;
 }
 
-function FarmForm({farm, base, go, done, canRead}) {
-  const requestId = useRef(null);
-  const preferredUnit = farm?.area_display_unit ?? 'acre';
-  const originalArea = editableLandArea(farm?.areaM2, preferredUnit);
-  const submit = (form) => {
-    const area = form.get('area').trim();
-    const areaUnit = form.get('areaUnit');
-    const data = {
-      name: form.get('name'), areaUnit, locality: form.get('locality').trim() || null,
-      district: form.get('district').trim() || null, region: form.get('region').trim() || null,
-      latitude: form.get('latitude').trim() || null, longitude: form.get('longitude').trim() || null,
-    };
-    Object.assign(data, landAreaPatch(area, farm ? originalArea : undefined));
-    for (const field of ['country','timezone']) if (form.get(field).trim()) data[field] = form.get(field).trim();
-    if (!farm) {
-      // getRandomValues also works on explicitly trusted LAN HTTP origins.
-      if (!requestId.current) {
-        const bytes = crypto.getRandomValues(new Uint8Array(16));
-        bytes[6] = (bytes[6] & 15) | 64;
-        bytes[8] = (bytes[8] & 63) | 128;
-        const hex = Array.from(bytes, (value) => value.toString(16).padStart(2, '0')).join('');
-        requestId.current = [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
-      }
-      data.requestId = requestId.current;
-    }
-    return organizationRequest(base + '/farms' + (farm ? '/' + farm.id : ''), farm ? 'PATCH' : 'POST', data);
-  };
-  return <>
-    <h3 className="text-xl font-bold">{farm ? 'Edit farm' : 'Add farm'}</h3>
-    <Mutation label={farm ? 'Save farm' : 'Create farm'} submit={submit} onDone={(result) => {
-      go(canRead ? 'farm/' + result.id : 'home');
-      done(farm ? 'Farm updated.' : 'Farm created.');
-    }}>
-      <Field name="name" label="Farm name" required maxLength={160} defaultValue={farm?.name} />
-      <Field name="area" label="Declared total area" inputMode="decimal" maxLength={25} defaultValue={originalArea} />
-      <label className="grid gap-1 font-medium">Area unit
-        <select name="areaUnit" className={input} defaultValue={preferredUnit}>
-          {areaUnits.map(([key,label]) => <option key={key} value={key}>{label}</option>)}
-        </select>
-      </label>
-      <p className="text-sm">Leave area blank if unknown. Changing only the unit keeps the stored area.</p>
-      <Field name="locality" label="Village or locality" maxLength={120} defaultValue={farm?.locality || ''} />
-      <Field name="district" label="District" maxLength={120} defaultValue={farm?.district || ''} />
-      <Field name="region" label="State or region" maxLength={120} defaultValue={farm?.region || ''} />
-      <Field name="country" label="Country code" maxLength={2} defaultValue={farm?.country_code} placeholder="Organization default" />
-      <Field name="timezone" label="Timezone" maxLength={100} defaultValue={farm?.timezone} placeholder="Asia/Kolkata" />
-      <Field name="latitude" label="Latitude" inputMode="decimal" maxLength={12} defaultValue={farm?.latitude ?? ''} />
-      <Field name="longitude" label="Longitude" inputMode="decimal" maxLength={12} defaultValue={farm?.longitude ?? ''} />
-    </Mutation>
-  </>;
-}
-
-function FarmDetail({base, id, can, go, revision, done, edit}) {
-  const state = useResource(base + '/farms/' + id, revision);
-  return <Load state={state}>{(farm) => {
-    const archived = farm.status === 'archived';
-    const operation = archived ? 'restore' : 'archive';
-    if (edit && !archived && can('farm.profile.update'))
-      return <FarmForm key={farm.id} farm={farm} base={base} go={go} done={done} canRead />;
-    return <>
-      <h3 className="break-words text-xl font-bold">{farm.name}</h3>
-      {archived && <p role="status" className="rounded-xl bg-amber-100 p-3">Archived farm · Read-only</p>}
-      <dl className={card + ' grid gap-2'}>
-        <div><dt className="font-semibold">Declared area</dt><dd>{formatLandArea(farm.areaM2, farm.area_display_unit)}</dd></div>
-        <div><dt className="font-semibold">Location</dt><dd>{[farm.locality,farm.district,farm.region,farm.country_code].filter(Boolean).join(', ')}</dd></div>
-        <div><dt className="font-semibold">Timezone</dt><dd className="break-words">{farm.timezone}</dd></div>
-        {farm.latitude !== null && <div><dt className="font-semibold">Coordinates</dt><dd>{farm.latitude}, {farm.longitude}</dd></div>}
-      </dl>
-      <p>Farm operations will appear here when available.</p>
-      {!archived && can('farm.profile.update') && <button className={button} onClick={() => go('edit-farm/' + farm.id)}>Edit farm</button>}
-      <button className={button} onClick={() => go(archived ? 'archived' : 'farms')}>Back to farm selection</button>
-      {can('farm.lifecycle.manage') && <Mutation key={operation}
-        label={archived ? 'Restore farm' : 'Archive farm'}
-        submit={() => organizationRequest(base + '/farms/' + farm.id + '/' + operation, 'POST', {confirmed:true})}
-        onDone={() => done(archived ? 'Farm restored.' : 'Farm archived.')}>
-        <Confirmation>{archived ? 'Restore this farm to active use.' : 'Archive this farm and make it read-only.'}</Confirmation>
-      </Mutation>}
-    </>;
-  }}</Load>;
-}
 
 function Team({base, go, revision}) {
   const [search, setSearch] = useState('');
@@ -477,7 +398,7 @@ function Invitations({base, revision, done, go}) {
   </>;
 }
 
-export default function OrganizationWorkspace({organizationId, route, go, switchWorkspace, onAccount, onSignOut, onSignedOut, mobile}) {
+export default function OrganizationWorkspace({organizationId, route, go, switchWorkspace, onAccount, onSignOut, onSignedOut, mobile, registerGuard}) {
   const [revision, setRevision] = useState(0);
   const [notice, setNotice] = useState('');
   const base = '/' + organizationId;
@@ -529,10 +450,12 @@ export default function OrganizationWorkspace({organizationId, route, go, switch
       : <><h3 className="text-xl font-bold">Access pending</h3><p>Ask your organization administrator for workspace access.</p></>;
   } else if (['farms','archived'].includes(section) && farms) {
     body = <FarmList key={section} archived={section === 'archived'} {...{base,can,go:navigate,revision}} />;
-  } else if (['farm','edit-farm'].includes(section) && farms && id) {
-    body = <FarmDetail key={routeKey} edit={section === 'edit-farm'} {...{base,id,can,go:navigate,revision,done}} />;
   } else if (section === 'new-farm' && createFarm) {
-    body = <FarmForm {...{base,go:navigate,done}} canRead={profile.isOwner} />;
+    body = <FarmForm base={base} registerGuard={registerGuard} onCancel={() => navigate('home')}
+      onSaved={(result) => {
+        navigate(profile.isOwner ? 'farm/' + result.id : 'home');
+        done('Farm created.');
+      }} />;
   } else if (section === 'team' && manage) {
     body = <Team {...{base,go:navigate,revision}} />;
   } else if (section === 'member' && id && manage) {

@@ -63,6 +63,12 @@ Milestone 8 adds a conditionally loaded organization workspace and the `/api/v1/
 
 Set `AUTH_ORIGIN` explicitly before issuing employee invitation or tenant recovery links. For local testing, use the exact frontend origin you open in the browser, such as `http://localhost:5173`.
 
+## Farm operations workspace
+
+The farm workspace opens directly for a single accessible active farm. It provides Home, Operations, Add, Records and More. Use More for farm profile, authorized organization administration, account settings and switching when another workspace is available. Add becomes available when a shipped authorized operational entry action exists.
+
+Run frontend unit tests with `node --test apps/mobile/src/*.test.js`. The [design system](docs/DESIGN_SYSTEM.md#farm-operations-workspace) and [architecture](docs/ARCHITECTURE.md#farm-operations-workspace) describe the shell and the module integration contract.
+
 ## Project documentation
 
 | Document | Contents |

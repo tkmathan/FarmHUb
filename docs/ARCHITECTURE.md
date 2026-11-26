@@ -145,6 +145,31 @@ Disposable PostgreSQL 18.3 and the local Express API were used for timing. Seven
 The final Vite build measured 74,342 gzip bytes of initial JavaScript, 3,414 CSS bytes and 278 HTML bytes, totalling 78,034 bytes. The lazy platform bundle adds 4,834 bytes and the organization and farm bundle adds 7,209 bytes. There are no new dependencies or recurring dashboard requests.
 
 
+## Farm operations workspace
+
+The single-page app lazy-loads the farm workspace separately from the platform and organization administration workspaces. Farm destinations extend the existing organization hash with `farm/:farmId/:page`. Home uses the shorter farm path. The existing edit link resolves to the full-screen form. Farm switching is available in More when authorized alternatives exist and always goes to Home. The shell unmounts on a change of organization or farm, aborting old GETs and discarding previous data. The existing farm and organization endpoints continue to authorize every request.
+
+Register shipped modules in `farm-navigation.js` with an ID, label, icon, permission codes and an implemented flag. Optional lazy destination, dashboard, records and entry contributions use the same effective permission evaluator. Register only actual routes and use the existing backend permission model. Archived farms exclude operational write actions. Empty Operations and Records destinations have no provider requests. Farm and organization resources are reused across tabs. Switch availability reads the authorized list when More is first opened.
+
+The farm form uses the common full-screen layout. Callers with suitable repeat-entry flows provide an explicit reset callback to advance their idempotency key and list the contextual defaults allowed to survive. Confirmation and feedback stay in the frontend, while mutation safety and scope remain server-enforced.
+
+### Milestone 9 asset measurement
+
+Node gzip measurements of the production build, in bytes.
+
+| Asset | Milestone 8 baseline | Milestone 9 |
+| --- | ---: | ---: |
+| HTML | 279 | 289 |
+| Initial JavaScript | 74,343 | 75,333 |
+| Initial CSS | 3,420 | 4,930 |
+| Total initial application assets | 78,042 | 80,552 |
+| Lazy platform | 4,834 | 4,837 |
+| Lazy organization | 7,520 | 6,072 |
+| Lazy farm workspace | — | 3,998 |
+| Shared farm forms and interface primitives | — | 3,268 |
+
+A fresh authenticated farm open in disposable Chrome requested the entry JavaScript, CSS, farm workspace and shared farm form chunks. Summing the same assets and the HTML in the current build gives 87,818 gzip bytes. The platform and organization chunks load when their respective workspaces are opened. The two existing Lucide module-directive warnings still appear. These asset measurements do not establish production latency or capacity.
+
 ## Future IoT boundary
 
 Irrigation automation may use ESP32, MQTT, and LoRaWAN. Keep integration modular and distinguish live state, critical events, and historical telemetry. Define retention for routine telemetry and keep hardware safety independent of cloud connectivity. IoT implementation is deferred.
