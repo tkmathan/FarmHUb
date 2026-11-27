@@ -12,9 +12,19 @@ Run `npm run dev` to start the backend and mobile frontend together with labeled
 
 ### Private Wi-Fi development
 
-Run `npm run dev:lan` from the root. If several private IPv4 addresses are available, set `FARMDESK_LAN_HOST` to the address of the Wi-Fi adapter in the current PowerShell session, then rerun the command. Open the printed LAN URL on a phone using the same trusted private Wi-Fi. The API listens only on loopback and Vite proxies `/api`. Permit the Vite port through Windows Firewall for the Private profile and local subnet only. Keep Public firewall access and router port forwarding disabled.
+Run `npm run dev:lan` from the root. On Windows, the launcher binds Vite to the best active physical adapter with a private IPv4 address, preferring Wi-Fi over Ethernet. If several addresses have equal priority, select a numbered adapter in the terminal or set an explicit override in PowerShell, for example `$env:FARMDESK_LAN_HOST = '192.168.1.25'` using your own address. A non-interactive session requires the override for ties. If Windows adapter metadata is unavailable, identify your trusted adapter before setting the override. The launcher checks that the address belongs to the local machine.
 
-The launcher sets an explicit canonical `AUTH_ORIGIN` used for invitation and recovery links. The LAN mode additionally permits the exact printed loopback origin for local development requests. If supplying `AUTH_ORIGIN` yourself, use the printed canonical origin. Origin and CSRF validation remain required. LAN HTTP is unencrypted and intended for trusted development networks. Mobile browsers may restrict geolocation, clipboard writes, native sharing, and service workers on this address. Use manual link copy if needed. Use production HTTPS for secure-context features and production authentication.
+Open the printed URL on a phone connected to the same trusted private network. The API listens on loopback and Vite proxies `/api`. If Windows Firewall blocks the connection, scope any manually approved rule to the selected port, Private profile and local subnet. Keep Public firewall access and router port forwarding disabled. The launcher sets the printed URL as the canonical `AUTH_ORIGIN` for links and preserves Origin and CSRF checks. LAN HTTP is unencrypted and mobile browsers may restrict secure-context features.
+
+### Protected remote mobile testing
+
+Download the current official Windows `cloudflared` executable, verify the release SHA-256, and put the directory containing `cloudflared.exe` on PATH. Use 2026.11.0 or later with the Cloudflare Access security fix. The launcher checks both `cloudflared --version` and `cloudflared tunnel --help` for `--allowed-mail`. Protected Quick Tunnels require no Cloudflare account or domain. [Cloudflare downloads](https://developers.cloudflare.com/tunnel/downloads/) · [Quick Tunnel email protection](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) · [Release notes](https://github.com/cloudflare/cloudflared/blob/master/RELEASE_NOTES)
+
+Run `npm run dev:tunnel` and enter the allowed email privately when prompted. For optional persistence, put `FARMDESK_TUNNEL_EMAIL=developer@example.com` in the ignored root `.env.local`, replacing the example with the exact allowed address. A shell environment value takes precedence. Leave the shell's `AUTH_ORIGIN` unset so the launcher can set it from Cloudflare's generated origin. Enter PINs and FarmHub passwords only in the browser.
+
+The launcher builds a production preview and prints its HTTPS URL after the protected connection and local readiness checks succeed. Keep the laptop powered on and connected. Quick Tunnels have no uptime guarantee and each restart generates a new URL. Preview changes require a restart and rebuild. Invitation and recovery links generated during the session use that temporary origin and become unavailable after shutdown. Ctrl+C stops the owned processes and removes the temporary build. Production hosting and hardening are separate work.
+
+To accept on Android, turn off Wi-Fi and open the printed URL over mobile data in a fresh browser profile. Confirm Cloudflare requires email authentication and denies an address outside the allowlist. Privately complete the allowed email PIN, then sign in to FarmHub. Check Arudhra Farms and its 15.37 acres, the bottom navigation, farm profile, session retention after refresh, and logout. Use developer tools to verify the session cookie's Secure, HttpOnly, SameSite=Lax and host-only attributes without copying its value. Check the HTTPS secure context and confirm a fresh browser session requires Cloudflare authentication again. Stop the launcher and confirm the URL is unavailable. Use existing app features for sharing or geolocation checks.
 
 ```sh
 npm ci
@@ -49,7 +59,7 @@ Milestone 5 schema changes must be verified on an [isolated Neon branch](docs/DA
 
 ## Authentication
 
-Open the mobile frontend on `http://localhost:5173` or `http://127.0.0.1:5173`. Set `AUTH_ORIGIN` in the backend environment if using a different loopback port. Production requires a canonical HTTPS origin. The frontend uses same-origin API requests through the Vite proxy.
+With the combined launcher, open the printed origin, which defaults to `http://localhost:5173` in local mode. For separate frontend and backend commands, set `AUTH_ORIGIN` in the backend environment if using a different loopback port. Production requires a canonical HTTPS origin. The frontend uses same-origin API requests through the Vite proxy.
 
 Authentication requires migration `0004_authentication_access.sql`. Apply it to main development only after explicit approval. Mobile login, invitation acceptance and password reset use the existing backend. Use the [bootstrap procedure](docs/DATABASE.md#first-platform-administrator) only with separate operator approval. Administrative link issuance is service-only.
 

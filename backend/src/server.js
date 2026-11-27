@@ -8,6 +8,7 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 
 const server = app.listen(port, '127.0.0.1', () => {
   console.log('FarmHub API listening at http://127.0.0.1:' + port);
+  if (process.connected) process.send('listening');
 });
 
 server.on('error', (error) => {

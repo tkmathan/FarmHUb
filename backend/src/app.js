@@ -7,6 +7,13 @@ import tenantRouter from './tenant/routes.js';
 const app = express();
 
 app.disable('x-powered-by');
+const previewHost = process.env.FARMDESK_PREVIEW_HOST;
+if (previewHost) {
+  app.use((request, response, next) => {
+    if (request.headers.host === previewHost) return next();
+    return response.set('Cache-Control', 'no-store').status(403).json({ error: 'Untrusted preview host' });
+  });
+}
 app.use('/api/v1/auth', authRouter);
 app.use('/api/v1/platform', platformRouter);
 app.use('/api/v1/organizations', tenantRouter);

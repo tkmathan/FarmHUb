@@ -162,3 +162,11 @@ Windows local and LAN startup and physical LAN access passed earlier. With Wi-Fi
 - Ownership transfer approval, delegated permission assignment, future financial precision, data retention, and recovery objectives.
 - Colors and navigation.
 - Future production database and hosting within budget, including backup retention, recovery objectives and restore testing.
+
+## Development infrastructure upgrade before Milestone 10
+
+Keep local and private LAN development on Vite with hot reload. Use Windows driver and interface metadata to rank physical adapters, with a validated manual override for ties or unavailable metadata. For remote testing, serve a temporary production frontend build over a single-email protected Cloudflare Quick Tunnel. The existing Express API and FarmHub sign-in remain authoritative. Require the executable's advertised email-protection support and a protected connection announcement before opening the loopback preview. Keep the API and preview on loopback, pin the exact generated HTTPS origin, and preserve the runtime database boundary. The upgrade is separate from the product milestones.
+
+Windows verification on November 26, 2026 started both development commands, observed Vite hot reload, saw exact Host and Origin checks reject invalid requests, and confirmed API liveness and proxied database readiness. LAN automatically selected the physical Wi-Fi adapter while Hyper-V was present. Isolated Windows console checks confirmed Ctrl+C closed both listeners in each mode. The official portable cloudflared 2026.11.2 executable matched the release checksum and advertised the required flag. Tunnel startup stopped at missing private email configuration. Genuine Cloudflare access, authenticated role denial through the tunnel, and Android acceptance remain pending at the operator's request.
+
+Read-only Neon checks confirmed six applied migrations with matching checksums and zero pending, the active owner and platform administrator, and the Farm Viewer with only farm.profile.read for Arudhra Farms. The farm remained active at 62,200.183 square metres. The restricted runtime saw no farms without tenant context and could not directly read the session table. The production build reproduced 80,552 initial gzip bytes and 87,818 bytes for the authenticated farm asset set.
