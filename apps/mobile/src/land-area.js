@@ -37,3 +37,17 @@ export function editableLandArea(areaM2, unit) {
 export function landAreaPatch(value, originalValue) {
   return value === originalValue ? {} : {area: value || null};
 }
+
+export function areaInSquareMetreThousandths(value, unit = 'm2') {
+  if (typeof value !== 'string' || !/^\d+(?:\.\d{1,9})?$/.test(value)) return null;
+  const factor = areaUnits.find(([key]) => key === unit)?.[2];
+  if (!factor) return null;
+  const [whole, decimal = ''] = value.split('.');
+  const divisor = 10n ** BigInt(6 + decimal.length);
+  return (BigInt(whole + decimal) * factor + divisor / 2n) / divisor;
+}
+
+export function exceedsCropArea({declared,activeMain,previousMain = 0n,entered,intercrop}) {
+  return declared != null && activeMain != null && entered > 0n &&
+    (entered > declared || activeMain - previousMain + (intercrop ? 0n : entered) > declared);
+}

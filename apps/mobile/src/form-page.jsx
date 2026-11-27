@@ -62,9 +62,9 @@ export default function FormPage({ title, label = 'Save', onCancel, registerGuar
         completed.current = true;
         busy.current = false;
         if (repeat && onAnother) {
-          onAnother(result);
+          const repeatNotice = onAnother(result);
           repeatReset.current = true;
-          setNotice('Saved. Ready for another entry.');
+          setNotice(repeatNotice || 'Saved. Ready for another entry.');
         } else {
           onSaved(result);
         }

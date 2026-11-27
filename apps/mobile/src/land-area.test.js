@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { editableLandArea, formatLandArea, landAreaPatch } from './land-area.js';
+import { areaInSquareMetreThousandths, editableLandArea, exceedsCropArea, formatLandArea, landAreaPatch } from './land-area.js';
 
 test('summaries round, group thousands, and distinguish unknown, zero and positive values', () => {
   assert.equal(formatLandArea('62200.183', 'acre'), '15.37 acres');
@@ -23,4 +23,21 @@ test('unchanged and unit-only edits omit the canonical area field', () => {
   assert.deepEqual(landAreaPatch('', unchanged), {area:null});
   assert.deepEqual(landAreaPatch('', editableLandArea(null,'acre')), {});
   assert.deepEqual(landAreaPatch('', undefined), {area:null});
+});
+
+test('cultivation warning arithmetic matches canonical database rounding', () => {
+  assert.equal(areaInSquareMetreThousandths('1', 'acre'), 4046856n);
+  assert.equal(areaInSquareMetreThousandths('1', 'cent'), 40469n);
+  assert.equal(areaInSquareMetreThousandths('1', 'hectare'), 10000000n);
+  assert.equal(areaInSquareMetreThousandths('0.0005'), 1n);
+  assert.equal(areaInSquareMetreThousandths('1', 'ft2'), 93n);
+  assert.equal(areaInSquareMetreThousandths('1e3'), null);
+});
+
+test('crop warnings count main crop area and check each crop against the field', () => {
+  const area = {declared:100n,activeMain:70n,entered:60n};
+  assert.equal(exceedsCropArea({...area,intercrop:true}),false);
+  assert.equal(exceedsCropArea({...area,intercrop:false}),true);
+  assert.equal(exceedsCropArea({...area,entered:101n,intercrop:true}),true);
+  assert.equal(exceedsCropArea({...area,previousMain:30n,intercrop:false}),false);
 });

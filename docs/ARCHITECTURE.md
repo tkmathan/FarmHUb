@@ -182,6 +182,10 @@ The backend uses the existing tenant session, CSRF and mutation rate limits. The
 
 The production build totals 81,741 gzip bytes for the initial HTML, JavaScript and CSS. A fresh authenticated farm Home open requests 88,412 gzip bytes including HTML and the field summary, within the 90 KB target. The field summary is 522 bytes, the field workspace is 2,234 bytes, and its shared form page is 1,329 bytes.
 
+### Milestone 11 crop management
+
+The unified Add Crop form uses the farm-scoped cultivation API for crop name suggestions and atomic registration. The farmer interface keeps crop master maintenance inside Add Crop and preserves the standalone Fields master. The crop workspace and its Home summary load separately. The cultivation ID remains the internal reference for future crop-specific daily entries, alongside General Farm attribution.
+
 ## Future IoT boundary
 
 Irrigation automation may use ESP32, MQTT, and LoRaWAN. Keep integration modular and distinguish live state, critical events, and historical telemetry. Define retention for routine telemetry and keep hardware safety independent of cloud connectivity. IoT implementation is deferred.

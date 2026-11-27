@@ -44,6 +44,14 @@ Authorized users can add, browse, view, edit, archive and restore fields. Perman
 
 Farm master menus live under More → Masters. Add field belongs inside Fields. The central Add menu is reserved for daily entries.
 
+### Basic crop management
+
+Use More → Masters → Crop Masters → Add Crop to enter a crop and select or register its field. Registered names are suggested across organization farms. New crops require a sowing or planting date. Existing crops can leave that date blank. Either can have an expected harvest date, and perennial crops can remain active indefinitely.
+
+Ordinary intercrop overlap stays out of combined main crop totals. Warn when an individual crop or the combined active main crop area exceeds the field declaration. Completed and discontinued crops appear under Records → Previous crops.
+
+Future labour, inventory, finance, tasks, crop health and harvest workflows must support attribution to an individual crop record or to **General Farm**. These modules are deferred.
+
 ### Proposed first usable release
 
 The original FarmDesk application is the functional and usability reference. The proposed initial release objective is parity with its essential daily workflows through the current FarmHub architecture. Attendance, Payments, Sales and Expenses are the primary daily actions. Schedule Task and Log Crop Health are important operational shortcuts. Upcoming tasks can be filtered to seven or thirty days. Task actions include Done, Skip and Postpone/Edit.

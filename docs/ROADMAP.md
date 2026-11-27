@@ -34,6 +34,12 @@ Final verification recorded eight passing repository tests, disposable Chrome an
 
 The milestone delivers single-level field management under More → Masters, declared-area reconciliation and permission-aware actions. Singapore Neon development has seven checksum-matched migrations and zero pending. The simplified scope supports essential operations first and adds no software expenditure.
 
+## Milestone 11 · Basic crop management
+
+**Complete.** The operator approved formal closure on November 27, 2026, after all five final physical Android Crop Masters checks passed.
+
+The unified Add Crop flow starts in More → Masters → Crop Masters. It selects or registers a field and reuses or creates the organization-wide crop name in one save. Crop Masters supports viewing, editing, archiving and restoration. Operations shows active crops and Records shows previous crops. Singapore Neon development has nine checksum-matched migrations and zero pending.
+
 ## Proposed Phase 1 sequence · Mobile operations
 
 1. Confirm the next milestone's workflow, required data, summaries and organization and farm permissions.
@@ -45,4 +51,6 @@ The milestone delivers single-level field management under More → Masters, dec
 
 Phase 2 adds the separate desktop analytics app on the shared backend and database. Irrigation automation is a future integration with its own scope and safety requirements.
 
-Deferred field enhancements include GPS coordinates, boundary mapping, walking GPS recording, Leaflet and map tiles, GeoJSON and PostGIS, soil classification, survey numbers, field codes, irrigation methods, lease agreements, land usage classification, field subdivisions, crop management and advanced reports.
+Deferred field enhancements include GPS coordinates, boundary mapping, walking GPS recording, Leaflet and map tiles, GeoJSON and PostGIS, soil classification, survey numbers, field codes, irrigation methods, lease agreements, land usage classification, field subdivisions and advanced reports.
+
+Advanced crop work includes a variety master, plant counts and spacing, calendars, growth stages, expected yield, rotation, fertilizer schedules, crop health, harvest and profitability reporting.

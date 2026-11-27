@@ -20,6 +20,14 @@ const errors = {
   CONFLICT: [409, 'This action is unavailable in the current state.'],
   DUPLICATE_FIELD: [409, 'An active field already uses this name.'],
   FIELD_LINKED: [409, 'This field has linked records and cannot be deleted.'],
+  FIELD_ACTIVE_CULTIVATION: [409, 'Complete or discontinue the active crops on this field before archiving it.'],
+  DUPLICATE_CROP: [409, 'An active crop already uses this name.'],
+  CROP_UNAVAILABLE: [409, 'Choose an active crop.'],
+  FIELD_UNAVAILABLE: [409, 'Choose an active field.'],
+  CULTIVATION_LINKED: [409, 'This crop has linked records and cannot be deleted.'],
+  CROP_CREATE_FORBIDDEN: [403, 'Choose a registered crop name or ask an administrator to grant permission to add new names.'],
+  FIELD_CREATE_FORBIDDEN: [403, 'Choose a registered field or ask an administrator to grant permission to add fields.'],
+  PLANTING_DATE_REQUIRED: [400, 'Enter a sowing or planting date for a new crop.'],
   INVALID_AREA: [400, 'Enter a positive area within the supported range and precision.'],
 };
 class InvalidRequest extends Error {}
@@ -292,6 +300,97 @@ for (const [method, path, action] of [
   return response.status(action === 'create' && result.created ? 201 : 200).json({data});
 });
 
+const cropPath = '/:organizationId/crops';
+const cultivationPath = '/:organizationId/farms/:farmId/cultivations';
+const cropLists = new Set(['crop_list', 'cultivation_list', 'cultivation_fields', 'cultivation_crops']);
+
+function cropInput(request, action) {
+  const {organizationId, farmId, id} = request.params;
+  check(uuid.test(organizationId) && (farmId === undefined || uuid.test(farmId)) && (id === undefined || uuid.test(id)));
+  if (cropLists.has(action)) {
+    const filtered = ['crop_list', 'cultivation_list'].includes(action);
+    const suggestions = action === 'cultivation_crops';
+    checkKeys(request.query, filtered ? ['status','page','limit'] : suggestions ? ['page','limit','search'] : ['page','limit']);
+    const {status = 'active'} = request.query;
+    check((action === 'cultivation_list' ? ['active','history'] : ['active','archived']).includes(status));
+    const limit = integer(request.query.limit, 100, 25);
+    const page = integer(request.query.page, 10001, 1);
+    const search = request.query.search === undefined ? undefined : clean(request.query.search,160);
+    return {status, limit, offset: (page - 1) * limit, search};
+  }
+  checkKeys(request.query, []);
+  if (request.method === 'GET') return {id};
+  const create = action.endsWith('_create');
+  const edit = action.endsWith('_update');
+  const body = request.body;
+  if (!create && !edit) {
+    checkKeys(body, ['confirmed','revision']);
+    check(body.confirmed === true && Number.isInteger(body.revision) && body.revision >= 1 && body.revision < 2147483647);
+    return {id, confirmed: true, revision: body.revision};
+  }
+  const master = action.startsWith('crop_');
+  checkKeys(body, [create ? 'requestId' : 'revision', ...(master ? ['name','cropType']
+    : ['fieldId',...(create ? ['newField'] : []),'cropName','isIntercrop','existingCrop','recurringHarvest',
+      'area','areaUnit','plantedOn','expectedHarvestOn','variety','notes'])]);
+  if (create) check(typeof body.requestId === 'string' && uuid.test(body.requestId));
+  else check(Number.isInteger(body.revision) && body.revision >= 1 && body.revision < 2147483647);
+  const identity = {id: id || body.requestId, revision: body.revision};
+  if (master) {
+    check(['seasonal','perennial'].includes(body.cropType));
+    return {...identity, name:clean(body.name,160), cropType:body.cropType};
+  }
+  const inline = body.newField !== undefined;
+  if (inline) check(create && body.fieldId === undefined);
+  else check(typeof body.fieldId === 'string' && uuid.test(body.fieldId));
+  let newField;
+  if (inline) {
+    const field = body.newField;
+    checkKeys(field,['name','area','areaUnit','tenure']);
+    check(units.includes(field.areaUnit) && ['owned','leased','managed'].includes(field.tenure));
+    check(typeof field.area === 'string' && /^\d{1,15}(?:\.\d{1,9})?$/.test(field.area));
+    newField = {name:clean(field.name,160),area:field.area,areaUnit:field.areaUnit,tenure:field.tenure};
+  }
+  for (const key of ['isIntercrop','existingCrop','recurringHarvest']) check(typeof body[key] === 'boolean');
+  check(units.includes(body.areaUnit));
+  if (create || 'area' in body) check(typeof body.area === 'string' && /^\d{1,15}(?:\.\d{1,9})?$/.test(body.area));
+  for (const value of [body.plantedOn,body.expectedHarvestOn]) {
+    if (value == null) continue;
+    check(typeof value === 'string' && /^(?!0000)\d{4}-\d{2}-\d{2}$/.test(value));
+    const date = new Date(value);
+    check(Number.isFinite(date.getTime()) && date.toISOString().slice(0,10) === value);
+  }
+  check(body.variety == null || typeof body.variety === 'string');
+  const variety = body.variety?.trim() ? clean(body.variety,160) : null;
+  check(body.notes == null || (typeof body.notes === 'string' && body.notes.length <= 2000 &&
+    !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(body.notes)));
+  return {...identity,fieldId:body.fieldId,newField,cropName:clean(body.cropName,160),isIntercrop:body.isIntercrop,
+    existingCrop:body.existingCrop,recurringHarvest:body.recurringHarvest,area:body.area,areaUnit:body.areaUnit,
+    plantedOn:body.plantedOn ?? null,expectedHarvestOn:body.expectedHarvestOn ?? null,variety,notes:body.notes?.trim() || null};
+}
+
+for (const [method, path, action] of [
+  ['get', cropPath, 'crop_list'], ['post', cropPath, 'crop_create'],
+  ['get', cropPath + '/:id', 'crop_detail'],
+  ['patch', cropPath + '/:id', 'crop_update'], ['post', cropPath + '/:id/archive', 'crop_archive'],
+  ['post', cropPath + '/:id/restore', 'crop_restore'],
+  ['get', cultivationPath, 'cultivation_list'], ['post', cultivationPath, 'cultivation_create'],
+  ['get', cultivationPath + '/fields', 'cultivation_fields'], ['get', cultivationPath + '/crops', 'cultivation_crops'],
+  ['get', cultivationPath + '/summary', 'cultivation_summary'], ['get', cultivationPath + '/:id', 'cultivation_detail'],
+  ['patch', cultivationPath + '/:id', 'cultivation_update'],
+  ['post', cultivationPath + '/:id/complete', 'cultivation_complete'],
+  ['post', cultivationPath + '/:id/discontinue', 'cultivation_discontinue'],
+  ['post', cultivationPath + '/:id/delete', 'cultivation_delete'],
+]) router[method](path, async (request, response) => {
+  const input = cropInput(request, action);
+  if (!allowMutation(request, response)) return;
+  const {organizationId, farmId} = request.params;
+  const {rows:[{result}]} = await query('SELECT farmdesk.crop_request($1,$2,$3,$4,$5) AS result',
+    [request.auth.session, organizationId, farmId ?? null, action, input]);
+  if (result.error) return fail(response, result.error);
+  const data = cropLists.has(action) ? {items:result.slice(0,input.limit),hasMore:result.length > input.limit} : result;
+  return response.status(result.created ? 201 : 200).json({data});
+});
+
 for (const [method, path, action] of [
   ['get', '/:organizationId', 'organization'],
   ['patch', '/:organizationId', 'edit_organization'],
@@ -324,9 +423,10 @@ for (const [method, path, action] of [
 router.use((_request, response) => fail(response, 'NOT_FOUND'));
 router.use((error, _request, response, next) => {
   if (response.headersSent) return next(error);
+  if (error.code === '23514' && error.constraint === 'field_active_cultivation') return fail(response, 'FIELD_ACTIVE_CULTIVATION');
   if (error.status === 413) return fail(response, 'REQUEST_TOO_LARGE', [413, 'Request body is too large.']);
   if (error instanceof InvalidRequest || error.status === 400 ||
-      ['22003', '22023', '22P02', '23502', '23514'].includes(error.code)) return fail(response, 'INVALID');
+      ['22003', '22007', '22008', '22023', '22P02', '23502', '23514'].includes(error.code)) return fail(response, 'INVALID');
   console.error('Organization request failed.');
   return fail(response, 'TENANT_UNAVAILABLE', [503, 'Organization administration is temporarily unavailable.']);
 });

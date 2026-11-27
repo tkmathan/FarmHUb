@@ -198,7 +198,7 @@ export default function FarmWorkspace({ organizationId, location, go: navigate, 
   const farm = result.data;
   const capabilities = farmCapabilities(profile.data, farm);
   const features = availableFeatures(farmModules, capabilities.can, {archived: farm.status === 'archived'});
-  const context = {farm, organizationId, go, registerGuard, capabilities, subpage, fieldId, onSignedOut};
+  const context = {farm, organizationId, go, registerGuard, capabilities, subpage, fieldId, onSignedOut, setNotice};
   const alternate = [active.data, archived.data].some((data) =>
     data?.hasMore || data?.items.some((item) => item.id !== farm.id));
   const changed = (message) => { setNotice(message); retry(); };
@@ -251,8 +251,20 @@ export default function FarmWorkspace({ organizationId, location, go: navigate, 
       break;
     }
     case 'records':
+      if (moduleId) {
+        const module = features.records.find((entry) => entry.id === moduleId);
+        if (module) {
+          titles.records = module.historyLabel ?? module.label;
+          content = <Suspense fallback={<WorkspaceState message="Loading records…" loading />}>
+            <module.Records key={fieldId} {...context} historyView />
+          </Suspense>;
+        }
+        break;
+      }
       content = features.records.length
-        ? features.records.map(({id, Records}) => <Records key={id} {...context} />)
+        ? features.records.map(({id, Records}) => <Suspense key={id} fallback={<WorkspaceState message="Loading records…" loading />}>
+          <Records {...context} historyView />
+        </Suspense>)
         : <WorkspaceState message="No operational records are available." />;
       break;
     case 'more':
@@ -280,7 +292,8 @@ export default function FarmWorkspace({ organizationId, location, go: navigate, 
     }}>
     {appError && <p className="fh-error" role="alert">{appError}</p>}
     {(notice || appNotice) && <p role="status">{notice || appNotice}</p>}
-    {farm.status === 'archived' && page !== 'home' && page !== 'profile' && <p className="fh-badge">Archived · Read-only</p>}
+    {farm.status === 'archived' && page !== 'home' && page !== 'profile' &&
+      <p className="fh-badge">Archived · Read-only</p>}
     {content || <WorkspaceState message="This action is unavailable to your account." error />}
     <QuickActions actions={features.actions} open={sheet} dismiss={() => history.back()}
       select={(action) => {nextAction.current = action; history.back();}} />

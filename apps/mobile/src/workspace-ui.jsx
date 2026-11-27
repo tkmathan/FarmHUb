@@ -53,6 +53,19 @@ export function WorkspaceState({ message, retry, loading, error }) {
   </Card>;
 }
 
+export function ResourceState({resource, message}) {
+  return <WorkspaceState message={resource.error?.message || message} loading={!resource.error}
+    error={Boolean(resource.error)} retry={resource.error && resource.retry} />;
+}
+
+export function Pagination({page, setPage, hasMore}) {
+  if (page === 1 && !hasMore) return null;
+  return <div className="fh-actions">
+    <Button disabled={page === 1} onClick={() => setPage(page - 1)}>Previous page</Button>
+    <Button disabled={!hasMore} onClick={() => setPage(page + 1)}>Next page</Button>
+  </div>;
+}
+
 export function Field({ label, help, error, children, ...props }) {
   const id = useId();
   const fieldProps = { ...props, id, 'aria-invalid': error ? true : undefined,

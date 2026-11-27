@@ -44,7 +44,7 @@ test('the registry only exposes shipped and authorized features', () => {
   assert.deepEqual(empty,{modules:[],masters:[],dashboard:[],records:[],actions:[]});
 });
 
-test('fields open under Masters and leave Plus available for daily entries', () => {
+test('field masters stay out of daily entry actions', () => {
   const fieldId = '10000000-0000-4000-8000-000000000001';
   assert.deepEqual(farmLocation(['farm','first','masters']), {id:'first', page:'masters'});
   assert.deepEqual(farmLocation(['farm','first','masters','fields']), {id:'first', page:'masters', moduleId:'fields'});
@@ -63,6 +63,32 @@ test('fields open under Masters and leave Plus available for daily entries', () 
   assert.equal(historical.masters[0].id, 'fields');
   assert.equal(historical.dashboard[0].id, 'fields');
   assert.equal(availableFeatures(farmModules, read).actions.length, 0);
+});
+
+test('crop entry is a master action, with active and previous records in their existing tabs', () => {
+  const id = '10000000-0000-4000-8000-000000000001';
+  assert.equal(farmLocation(['farm','first','masters','crops']).page, 'unavailable');
+  const entry = {id:'first',page:'masters',moduleId:'crop-masters',subpage:'add'};
+  assert.deepEqual(farmLocation(['farm','first','masters','crop-masters','add']),entry);
+  assert.deepEqual(farmLocation(['farm','first','operation','cultivation','add']),entry);
+  assert.deepEqual(farmLocation(['farm','first','masters','crop-masters','edit',id]),
+    {id:'first',page:'masters',moduleId:'crop-masters',subpage:'edit',fieldId:id});
+  assert.equal(farmLocation(['farm','first','masters','crop-masters','detail','invalid']).page,'unavailable');
+  assert.equal(farmLocation(['farm','first','records','cultivation','detail',id]).fieldId, id);
+  assert.equal(farmLocation(['farm','first','records','cultivation','add']).page, 'unavailable');
+  const grants = new Set(['crop.read','crop.create','cultivation.create','cultivation.read']);
+  const visible = availableFeatures(farmModules, (code) => grants.has(code));
+  assert.deepEqual(visible.masters.map(({id}) => id), ['crop-masters']);
+  assert.deepEqual(visible.modules.map(({id}) => id), ['cultivation']);
+  assert.equal(visible.modules[0].label, 'Crops');
+  assert.deepEqual(visible.records.map(({id}) => id), ['cultivation']);
+  assert.equal(visible.actions.length, 0);
+  assert.equal(availableFeatures(farmModules,(code) => grants.has(code),{archived:true}).masters.length, 0);
+  assert.equal(availableFeatures(farmModules,(code) => code === 'crop.create').actions.length,0);
+  assert.equal(availableFeatures(farmModules,(code) => code === 'crop.read').masters[0].id,'crop-masters');
+  assert.deepEqual(availableFeatures(farmModules,(code) => code === 'crop.read').masters[0].formPermissions.edit,
+    ['crop.read','crop.update']);
+  assert.equal(availableFeatures(farmModules,(code) => code === 'cultivation.create').masters[0].id,'crop-masters');
 });
 
 test('submission prevents concurrent duplicates and repeats only after a successful save', async () => {

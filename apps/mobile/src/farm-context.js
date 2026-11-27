@@ -1,5 +1,5 @@
 import { organizationRequest } from './auth-api.js';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 // Guard both completion and rendering. GETs from an obsolete context may
 // finish after a switch, but cannot populate the next farm.
@@ -29,4 +29,27 @@ export function useRetryableFarmResource(path, onSignedOut) {
     if (result.error?.code === 'SIGN_IN_REQUIRED') onSignedOut();
   }, [result.error, onSignedOut]);
   return {...result, retry: () => setRevision((value) => value + 1)};
+}
+
+export function useConfirmedFarmAction(onSignedOut) {
+  const lock = useRef(false);
+  const [pending,setPending] = useState(false);
+  const [error,setError] = useState(null);
+  async function run(message,path,revision,onChanged) {
+    if (lock.current || !window.confirm(message)) return;
+    lock.current = true;
+    setPending(true);
+    setError(null);
+    try {
+      await organizationRequest(path,'POST',{confirmed:true,revision});
+      onChanged();
+    } catch (failure) {
+      if (failure.code === 'SIGN_IN_REQUIRED') onSignedOut();
+      setError(failure);
+    } finally {
+      lock.current = false;
+      setPending(false);
+    }
+  }
+  return {pending,error,run};
 }

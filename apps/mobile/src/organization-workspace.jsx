@@ -235,6 +235,14 @@ function Roles({base, go, revision}) {
   </>;
 }
 
+const cropPermissionLabels = {
+  'cultivation.read':'Read active and previous crops',
+  'cultivation.create':'Add crops to fields',
+  'cultivation.update':'Edit crop records',
+  'cultivation.close':'Complete or discontinue crops',
+  'cultivation.delete':'Permanently delete incorrect crop records',
+};
+
 function RoleEditor({role, base, templateId, revision, done, go}) {
   const catalogue = useResource(base + '/permissions', revision);
   return <Load state={catalogue}>{(permissions) => <Mutation
@@ -249,7 +257,7 @@ function RoleEditor({role, base, templateId, revision, done, go}) {
       {permissions.filter((permission) => permission.scope === scope).map((permission) =>
         <label className="flex min-h-11 items-center gap-3" key={permission.code}>
           <input name="permission" value={permission.code} type="checkbox" defaultChecked={role.permissions.includes(permission.code)}
-            className="size-5 shrink-0 accent-green-900" />{permission.description}
+            className="size-5 shrink-0 accent-green-900" />{cropPermissionLabels[permission.code] ?? permission.description}
         </label>)}
     </fieldset>)}
   </Mutation>}</Load>;
@@ -477,7 +485,7 @@ export default function OrganizationWorkspace({organizationId, route, go, switch
       <h3 className="text-xl font-bold">Organization audit</h3>
       <Pages path={base + '/audit-events'} revision={revision} empty="No tenant audit events.">
         {(event) => <article key={event.id} className={card}>
-          <h4 className="break-words font-semibold capitalize">{event.event.replaceAll('_',' ')}</h4>
+          <h4 className="break-words font-semibold capitalize">{event.event.replace('farm_cultivation_', 'farm_crop_').replaceAll('_',' ')}</h4>
           <time dateTime={event.occurredAt}>{new Date(event.occurredAt).toLocaleString()}</time>
           {event.farmId && <p className="break-all text-sm">Farm {event.farmId}</p>}
           {event.subjectId && <p className="break-all text-sm">Member {event.subjectId}</p>}

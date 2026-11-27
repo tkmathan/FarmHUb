@@ -4,17 +4,12 @@ import { useRetryableFarmResource } from './farm-context.js';
 import { newRequestId } from './form-submission.js';
 import FormPage from './form-page.jsx';
 import { areaUnits, editableLandArea, formatLandArea, landAreaPatch } from './land-area.js';
-import { Button, Card, ChoiceButtons, Field, WorkspaceState } from './workspace-ui.jsx';
+import { Button, Card, ChoiceButtons, Field, Pagination, ResourceState, WorkspaceState } from './workspace-ui.jsx';
 
 const route = 'masters/fields';
 const tenures = {owned: 'Owned', leased: 'Leased', managed: 'Managed'};
 const statuses = [{value: 'active', label: 'Active'}, {value: 'archived', label: 'Archived'}];
 const basePath = ({organizationId, farm}) => '/' + organizationId + '/farms/' + farm.id + '/fields';
-
-function ResourceState({resource, message}) {
-  return <WorkspaceState message={resource.error?.message || message} loading={!resource.error}
-    error={Boolean(resource.error)} retry={resource.error && resource.retry} />;
-}
 
 function FieldList({subpage, go, onSignedOut, capabilities, ...context}) {
   const status = subpage === 'archived' ? 'archived' : 'active';
@@ -38,10 +33,7 @@ function FieldList({subpage, go, onSignedOut, capabilities, ...context}) {
           <Button onClick={() => go(route + '/detail/' + field.id)} aria-label={'View ' + field.name}>View field</Button>
         </Card></li>)}
       </ul> : <WorkspaceState message={status === 'archived' ? 'No archived fields.' : 'No active fields.'} />}
-    {(page > 1 || result.data?.hasMore) && <div className="fh-actions">
-      <Button disabled={page === 1} onClick={() => setPage(page - 1)}>Previous page</Button>
-      <Button disabled={!result.data?.hasMore} onClick={() => setPage(page + 1)}>Next page</Button>
-    </div>}</>}
+    <Pagination {...{page,setPage}} hasMore={result.data?.hasMore} /></>}
   </>;
 }
 
