@@ -48,8 +48,8 @@ The pool opens connections on demand and is closed during API shutdown. There ar
 
 1. Compare the pooled and direct host identifiers and database name with the intended development branch in the Neon console. Run the direct verification command from the README and verify the returned database name. Set `DB_MIGRATION_DATABASE` to that confirmed name and `DB_MIGRATION_ENDPOINT` to the confirmed direct hostname in `backend/.env.migrations`. Load the environment files explicitly when using the migration runner.
 2. Run the migration runner with `status` to list pending files. Use consecutive filenames such as `0001_description.sql`. Treat every applied file as immutable and preserve LF line endings for checksums.
-3. Run the migration runner with `migrate` explicitly after the applicable review and approval. The runner matches the pooled and direct targets, verifies the connected database, holds a session advisory lock on the direct connection, and initializes `public.schema_migrations` when needed. Each file and its tracking record commit together. Use only transactional SQL and leave transaction control to the runner. Failures roll back the active file. Follow-up changes use new versioned files.
-4. Verify state with `status`. Startup never applies migrations. The tracking table records version, filename, SHA-256 checksum and application time.
+3. Validate the change on disposable PostgreSQL. Then run `migrate` against the verified Singapore Neon development branch named `production`. Routine non-destructive migrations have standing approval on this branch. Obtain separate approval for destructive schema changes, potential data loss, resets, significant irreversible transformations, actual production database changes, or tenant business record changes outside the approved scope.
+4. Verify the target and run `status` again to confirm the applied checksums and zero pending migrations. The runner matches pooled and direct targets, holds a session advisory lock, and commits each file with its tracking record. Use transactional SQL and make follow-up changes in new migration files. Startup never applies migrations.
 
 ## Core schema
 
@@ -226,3 +226,13 @@ Tenant recovery narrows the existing 30-minute reset flow. A scope stored with t
 Tenant audit events cover profile, farm, membership, assignment, role, invitation and recovery mutations. The restricted tenant viewer returns paginated event metadata from the requesting organization. Platform-only events, secrets and verification references are excluded.
 
 Issuance returns the authoritative expiry from the committed database transaction. The application generates the token and supplies its SHA-256 digest as a bound value. PostgreSQL never receives the raw token or full link. Employee invitation and tenant recovery expiry are seven days and 30 minutes respectively.
+
+## Milestone 10 basic field management
+
+Migration `0007_field_management.sql` adds `farmdesk.fields` with a composite organization and farm foreign key, exact `numeric(18,3)` canonical area, display unit, tenure, notes, lifecycle status, timestamps and revision. It reuses the farm conversion and rounding rules. Inputs that round to zero are rejected. The partial unique index enforces case-insensitive active names per farm, and the list index supports status-based pagination.
+
+The five farm permissions are `field.read`, `field.create`, `field.update`, `field.archive` and `field.delete`. Restore uses `field.archive`. Structural owners inherit access, and other actors need the current organization-role grant and an active farm assignment. Existing grants stay as recorded. The mobile farm shell also uses its existing `farm.profile.read` entry requirement.
+
+The restricted tenant executor owns the controlled field entry point, holds the shared authority lock through commit and uses farm- and organization-scoped RLS. Direct runtime access to the table is revoked. Archived farms permit field reads. Every mutation requires an active farm. Conditional revision updates serialize changes on the same field and reject stale operations.
+
+The existing audit stream records field identities, operation, actor, tenant, farm and time. The audit field UUID survives deletion, and the creation event also serves as the retry receipt. Future business relationships must use tenant-aware restrictive foreign keys and check that the farm and field accept writes when linking new business records.

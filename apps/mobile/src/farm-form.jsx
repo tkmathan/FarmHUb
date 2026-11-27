@@ -2,6 +2,7 @@ import React, { useRef } from 'react';
 import { organizationRequest } from './auth-api.js';
 import { areaUnits, editableLandArea, landAreaPatch } from './land-area.js';
 import FormPage from './form-page.jsx';
+import { newRequestId } from './form-submission.js';
 import { Field } from './workspace-ui.jsx';
 
 export default function FarmForm({farm, base, onSaved, onCancel, registerGuard}) {
@@ -19,14 +20,7 @@ export default function FarmForm({farm, base, onSaved, onCancel, registerGuard})
     Object.assign(data, landAreaPatch(area, farm ? originalArea : undefined));
     for (const field of ['country','timezone']) if (form.get(field).trim()) data[field] = form.get(field).trim();
     if (!farm) {
-      // getRandomValues also works on explicitly trusted LAN HTTP origins.
-      if (!requestId.current) {
-        const bytes = crypto.getRandomValues(new Uint8Array(16));
-        bytes[6] = (bytes[6] & 15) | 64;
-        bytes[8] = (bytes[8] & 63) | 128;
-        const hex = Array.from(bytes, (value) => value.toString(16).padStart(2, '0')).join('');
-        requestId.current = [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
-      }
+      requestId.current ??= newRequestId();
       data.requestId = requestId.current;
     }
     return organizationRequest(base + '/farms' + (farm ? '/' + farm.id : ''), farm ? 'PATCH' : 'POST', data);

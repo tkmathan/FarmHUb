@@ -21,3 +21,12 @@ export function useFarmResource(path, revision) {
   }, [path, revision]);
   return state.path === path && state.revision === revision ? state : {};
 }
+
+export function useRetryableFarmResource(path, onSignedOut) {
+  const [revision, setRevision] = useState(0);
+  const result = useFarmResource(path, revision);
+  useEffect(() => {
+    if (result.error?.code === 'SIGN_IN_REQUIRED') onSignedOut();
+  }, [result.error, onSignedOut]);
+  return {...result, retry: () => setRevision((value) => value + 1)};
+}

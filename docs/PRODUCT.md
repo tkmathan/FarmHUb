@@ -4,6 +4,8 @@
 
 FarmHub is a multi-tenant agricultural SaaS platform targeting at least 1,000 farms. Users can belong to multiple farms. Access is governed at the organization and farm levels. Development has zero additional budget.
 
+Prioritize a usable farm operations application. Deliver essential workflows in the existing milestone order and add advanced capabilities incrementally as they become necessary.
+
 ### Tenancy, farms and language
 
 - Use organization-based tenancy for individual farmers, multi-farm owners and agricultural companies. Every organization has one structural owner and may have multiple administrators.
@@ -33,6 +35,14 @@ Platform administrators manage organization onboarding, suspension, user status,
 Deliver a mobile-first PWA for fast daily data entry and minimal operational summaries. Optimize for affordable Android devices, unreliable connectivity, low bandwidth, one-handed use, and outdoor readability. Extensive analytics and complex reporting are outside Phase 1 scope.
 
 The operations workspace keeps the current farm as the Home heading. Bottom navigation offers Home, Operations, Add, Records and More. It shows available capabilities, leaves Add visibly disabled when no entry action is available, and keeps farm switching in More. Each farm switch opens the newly selected farm on Home.
+
+### Basic field management
+
+Milestone 10 delivers essential operational functionality first, with advanced enhancements deferred. Each single-level field belongs to one farm and records a name, positive declared area, measurement unit, Owned, Leased or Managed tenure, and optional notes. The farm's preferred unit is the default. Active names are unique within the farm regardless of letter case.
+
+Authorized users can add, browse, view, edit, archive and restore fields. Permanent deletion requires an authorized user, prior archiving, explicit confirmation and no linked records. Home shows the farm's declared area, the sum of active field areas and the active field count. An overage displays a warning and registration can continue. Unknown farm area stays unknown.
+
+Farm master menus live under More → Masters. Add field belongs inside Fields. The central Add menu is reserved for daily entries.
 
 ### Proposed first usable release
 

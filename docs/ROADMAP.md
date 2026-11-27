@@ -28,13 +28,21 @@ The farm operations shell adds permission-aware navigation and shared interactio
 
 Final verification recorded eight passing repository tests, disposable Chrome and PostgreSQL regressions, a successful production build, zero known npm vulnerabilities, and six checksum-matched live migrations with zero pending. Read-only Neon checks confirmed the expected farm, membership and permissions. Initial production assets total 80,552 gzip bytes and the authenticated farm path totals 87,818 gzip bytes. Automatic Windows LAN adapter selection, full accessibility verification, and device edge-case coverage remain pending. See [final verification](DECISIONS.md#milestone-9-final-verification) and [remaining technical debt](DECISIONS.md#remaining-technical-debt).
 
+## Milestone 10 · Basic field management
+
+**Complete.** The operator approved formal closure on November 27, 2026, after all three physical Android navigation checks passed.
+
+The milestone delivers single-level field management under More → Masters, declared-area reconciliation and permission-aware actions. Singapore Neon development has seven checksum-matched migrations and zero pending. The simplified scope supports essential operations first and adds no software expenditure.
+
 ## Proposed Phase 1 sequence · Mobile operations
 
-1. Approve the first operational workflow, required data and summary, organization and farm roles, and offline behavior.
-2. Approve entity relationships and design authentication, tenant authorization, and the initial migration around that workflow.
+1. Confirm the next milestone's workflow, required data, summaries and organization and farm permissions.
+2. Reuse the existing authentication, tenant authorization and migration workflow. Escalate decisions that meet the approval criteria in [AGENTS.md](../AGENTS.md).
 3. Implement the workflow end to end using the mobile PWA and shared backend. Verify tenant isolation, mobile usability, error states, and behavior under unreliable connectivity.
 4. Measure bundle, rendering, and API performance against the provisional targets. Verify backup and restore procedures before relying on the system for farm records.
 
 ## Deferred work
 
 Phase 2 adds the separate desktop analytics app on the shared backend and database. Irrigation automation is a future integration with its own scope and safety requirements.
+
+Deferred field enhancements include GPS coordinates, boundary mapping, walking GPS recording, Leaflet and map tiles, GeoJSON and PostGIS, soil classification, survey numbers, field codes, irrigation methods, lease agreements, land usage classification, field subdivisions, crop management and advanced reports.

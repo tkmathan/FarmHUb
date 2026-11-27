@@ -53,7 +53,7 @@ FarmHub uses Neon PostgreSQL in Singapore. Keep the pooled runtime URL in `backe
 | `node --env-file=backend/.env.migrations backend/scripts/migrations.js status` | Read configured migration state |
 | `node --env-file=backend/.env --env-file=backend/.env.migrations backend/scripts/migrations.js migrate` | Apply pending SQL to an approved target |
 
-Milestone 5 schema changes must be verified on an [isolated Neon branch](docs/DATABASE.md#migration-sequence-and-isolated-verification) before applying them to main development.
+The existing Singapore Neon branch named `production` is FarmHub's development database. Routine non-destructive migrations have standing approval after disposable PostgreSQL validation and target, checksum, and status checks. See the [migration workflow](docs/DATABASE.md#migration-workflow) for approval boundaries.
 
 `GET /api/v1/health` reports process liveness. `GET /api/v1/ready` checks PostgreSQL on demand and returns `503` when the database is unavailable. Neon can wake from idle on the first request. The mobile app calls the liveness endpoint.
 
@@ -61,7 +61,7 @@ Milestone 5 schema changes must be verified on an [isolated Neon branch](docs/DA
 
 With the combined launcher, open the printed origin, which defaults to `http://localhost:5173` in local mode. For separate frontend and backend commands, set `AUTH_ORIGIN` in the backend environment if using a different loopback port. Production requires a canonical HTTPS origin. The frontend uses same-origin API requests through the Vite proxy.
 
-Authentication requires migration `0004_authentication_access.sql`. Apply it to main development only after explicit approval. Mobile login, invitation acceptance and password reset use the existing backend. Use the [bootstrap procedure](docs/DATABASE.md#first-platform-administrator) only with separate operator approval. Administrative link issuance is service-only.
+Authentication requires migration `0004_authentication_access.sql`. Mobile login, invitation acceptance and password reset use the existing backend. Use the [bootstrap procedure](docs/DATABASE.md#first-platform-administrator) only with separate operator approval. Administrative link issuance is service-only.
 
 ## Platform administration
 

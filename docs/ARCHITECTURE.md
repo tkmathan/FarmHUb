@@ -174,6 +174,14 @@ Node gzip measurements of the production build, in bytes.
 
 A fresh authenticated farm open in disposable Chrome requested the entry JavaScript, CSS, farm workspace and shared farm form chunks. Summing the same assets and the HTML in the current build gives 87,818 gzip bytes. The platform and organization chunks load when their respective workspaces are opened. The two existing Lucide module-directive warnings still appear. These asset measurements do not establish production latency or capacity.
 
+### Milestone 10 field management
+
+The tenant router serves list, create, detail and edit under `/api/v1/organizations/:organizationId/farms/:farmId/fields`. A `summary` endpoint returns exact decimal strings for declared and registered area. Confirmed POST actions on an individual field handle archive, restore and permanent deletion. Lists use bounded pagination. Create uses a caller-generated request ID and subsequent mutations require the current revision.
+
+The backend uses the existing tenant session, CSRF and mutation rate limits. The database checks current tenant authority again and writes the field and its audit event atomically. The farm module registry exposes Fields under More → Masters, with Add field inside Fields and the authorized summary on Home. The summary and field screens load separately, and the shared form loads when needed.
+
+The production build totals 81,741 gzip bytes for the initial HTML, JavaScript and CSS. A fresh authenticated farm Home open requests 88,412 gzip bytes including HTML and the field summary, within the 90 KB target. The field summary is 522 bytes, the field workspace is 2,234 bytes, and its shared form page is 1,329 bytes.
+
 ## Future IoT boundary
 
 Irrigation automation may use ESP32, MQTT, and LoRaWAN. Keep integration modular and distinguish live state, critical events, and historical telemetry. Define retention for routine telemetry and keep hardware safety independent of cloud connectivity. IoT implementation is deferred.

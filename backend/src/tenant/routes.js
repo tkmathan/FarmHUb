@@ -18,6 +18,9 @@ const errors = {
   FORBIDDEN: [403, 'This organization or action is unavailable to your account.'],
   NOT_FOUND: [404, 'This record was not found.'],
   CONFLICT: [409, 'This action is unavailable in the current state.'],
+  DUPLICATE_FIELD: [409, 'An active field already uses this name.'],
+  FIELD_LINKED: [409, 'This field has linked records and cannot be deleted.'],
+  INVALID_AREA: [400, 'Enter a positive area within the supported range and precision.'],
 };
 class InvalidRequest extends Error {}
 function check(condition) {
@@ -193,16 +196,19 @@ router.use((request, response, next) => {
 });
 router.use(requireAuthentication);
 
+function allowMutation(request, response) {
+  if (request.method === 'GET') return true;
+  const limit = rate('tenant-actor', request.auth.actor, 40);
+  if (limit.allowed) return true;
+  response.set('Retry-After', String(limit.retry));
+  fail(response, 'RATE_LIMITED', [429, 'Too many attempts. Try again later.']);
+  return false;
+}
+
 function handler(action) {
   return async (request, response) => {
     const input = inputFor(request, action);
-    if (request.method !== 'GET') {
-      const limit = rate('tenant-actor', request.auth.actor, 40);
-      if (!limit.allowed) {
-        response.set('Retry-After', String(limit.retry));
-        return fail(response, 'RATE_LIMITED', [429, 'Too many attempts. Try again later.']);
-      }
-    }
+    if (!allowMutation(request, response)) return;
     const fragment = issuanceFragments.get(action);
     let link;
     if (fragment) {
@@ -234,6 +240,56 @@ router.get('/', async (request,response) => {
     [request.auth.session,limit + 1,(page - 1) * limit]);
   if (result === null) return fail(response,'SIGN_IN_REQUIRED');
   return response.json({data:{items:result.slice(0,limit),hasMore:result.length > limit}});
+});
+
+function fieldInput(request, action) {
+  const {organizationId, farmId, fieldId} = request.params;
+  check(uuid.test(organizationId) && uuid.test(farmId) && (!fieldId || uuid.test(fieldId)));
+  if (action === 'list') {
+    checkKeys(request.query, ['status', 'limit', 'page']);
+    const {status = 'active'} = request.query;
+    check(['active', 'archived'].includes(status));
+    const limit = integer(request.query.limit, 100, 25);
+    const page = integer(request.query.page, 10001, 1);
+    return {status, limit, offset: (page - 1) * limit};
+  }
+  checkKeys(request.query, []);
+  if (request.method === 'GET') return {id: fieldId};
+  const body = request.body;
+  if (['archive', 'restore', 'delete'].includes(action)) {
+    checkKeys(body, ['confirmed', 'revision']);
+    check(body.confirmed === true);
+  } else {
+    checkKeys(body, ['name', 'area', 'areaUnit', 'tenure', 'notes', action === 'create' ? 'requestId' : 'revision']);
+  }
+  if (action !== 'create') check(Number.isInteger(body.revision) && body.revision >= 1 && body.revision < 2147483647);
+  if (body.confirmed === true) return {id: fieldId, revision: body.revision, confirmed: true};
+  if (action === 'create') check(typeof body.requestId === 'string' && uuid.test(body.requestId));
+  check(units.includes(body.areaUnit) && ['owned', 'leased', 'managed'].includes(body.tenure));
+  if (action === 'create' || 'area' in body) {
+    check(typeof body.area === 'string' && /^\d{1,15}(?:\.\d{1,9})?$/.test(body.area));
+  }
+  check(body.notes == null || (typeof body.notes === 'string' && body.notes.length <= 2000 &&
+    !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(body.notes)));
+  return {id: fieldId || body.requestId, revision: body.revision, name: clean(body.name, 160),
+    area: body.area, areaUnit: body.areaUnit, tenure: body.tenure, notes: body.notes?.trim() || null};
+}
+
+const fieldsPath = '/:organizationId/farms/:farmId/fields';
+for (const [method, path, action] of [
+  ['get', '', 'list'], ['get', '/summary', 'summary'], ['get', '/:fieldId', 'detail'],
+  ['post', '', 'create'], ['patch', '/:fieldId', 'update'],
+  ['post', '/:fieldId/archive', 'archive'], ['post', '/:fieldId/restore', 'restore'],
+  ['post', '/:fieldId/delete', 'delete'],
+]) router[method](fieldsPath + path, async (request, response) => {
+  const input = fieldInput(request, action);
+  if (!allowMutation(request, response)) return;
+  const {organizationId, farmId} = request.params;
+  const {rows: [{result}]} = await query('SELECT farmdesk.field_request($1,$2,$3,$4,$5) AS result',
+    [request.auth.session, organizationId, farmId, action, input]);
+  if (result.error) return fail(response, result.error);
+  const data = action === 'list' ? {items: result.slice(0, input.limit), hasMore: result.length > input.limit} : result;
+  return response.status(action === 'create' && result.created ? 201 : 200).json({data});
 });
 
 for (const [method, path, action] of [

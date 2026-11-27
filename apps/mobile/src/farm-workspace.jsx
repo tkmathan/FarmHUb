@@ -1,12 +1,12 @@
-import React, { Suspense, useEffect, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { House, LayoutGrid, Menu, Notebook, Plus } from 'lucide-react';
 import { APP_NAME } from './branding.js';
 import { organizationRequest } from './auth-api.js';
 import { formatLandArea } from './land-area.js';
-import { availableFeatures, farmCapabilities, farmPath, operationalModules } from './farm-navigation.js';
+import { availableFeatures, farmCapabilities, farmModules, farmPath } from './farm-navigation.js';
 import { useFarmResource } from './farm-context.js';
 import { ActionGrid, BottomSheet, Button, Card, ChoiceButtons, WorkspaceState } from './workspace-ui.jsx';
-import FarmForm from './farm-form.jsx';
+const FarmForm = lazy(() => import('./farm-form.jsx'));
 
 const tabs = [
   ['home', 'Home', House], ['operations', 'Operations', LayoutGrid], ['add', 'Add', Plus],
@@ -16,7 +16,7 @@ const unavailable = new Set(['FORBIDDEN', 'NOT_FOUND']);
 
 function AppShell({ title, farm, page, go, openAdd, addAvailable, children }) {
   const heading = useRef(null);
-  useEffect(() => { heading.current?.focus(); }, [page]);
+  useEffect(() => { heading.current?.focus(); }, [page, title]);
   return <main className="fh-shell" id="farm-workspace">
     <header className="fh-header">
       <p>{APP_NAME}</p><h1 tabIndex={-1} ref={heading}>{title}</h1>
@@ -31,7 +31,7 @@ function AppShell({ title, farm, page, go, openAdd, addAvailable, children }) {
         </button>
         : <button key={id} type="button" onClick={() => go(id)}
           aria-current={page === id || (id === 'more' &&
-            ['switch', 'profile', 'account'].includes(page)) || (id === 'operations' && page === 'operation')
+            ['switch', 'profile', 'account', 'masters'].includes(page)) || (id === 'operations' && page === 'operation')
             ? 'page' : undefined}>
           <Icon size={22} aria-hidden="true" /><span>{label}</span>
         </button>)}
@@ -113,12 +113,13 @@ function FarmPicker({ base, farm, goToFarm, go, onSignedOut }) {
   </>;
 }
 
-function More({ go, capabilities, goOrganization, switchWorkspace, canSwitchWorkspace, onSignOut, alternate, choicesError, retry }) {
+function More({ go, capabilities, goOrganization, switchWorkspace, canSwitchWorkspace, onSignOut, alternate, choicesError, retry, hasMasters }) {
   return <>
     <Card>
       <h2>Farm and workspace</h2>
       <ul className="fh-menu">
         <li><Button onClick={() => go('profile')}>Farm profile</Button></li>
+        {hasMasters && <li><Button onClick={() => go('masters')}>Masters</Button></li>}
         {alternate && <li><Button onClick={() => go('switch')}>Switch farm</Button></li>}
         {capabilities.administer && <li><Button onClick={goOrganization}>Organization administration</Button></li>}
         {canSwitchWorkspace && <li><Button onClick={switchWorkspace}>Switch workspace</Button></li>}
@@ -145,7 +146,9 @@ function QuickActions({ actions, open, dismiss, select }) {
 
 export default function FarmWorkspace({ organizationId, location, go: navigate, registerGuard, switchWorkspace,
   canSwitchWorkspace, onAccount, onSignOut, onSignedOut, mobile, notice: appNotice, appError }) {
-  const {id, page, moduleId} = location;
+  const {id, page, moduleId, subpage, fieldId} = location;
+  const requestedModule = farmModules.find((entry) => entry.id === moduleId && entry.implemented);
+  const formPermissions = requestedModule?.formPermissions?.[subpage];
   const base = '/' + organizationId;
   const [revision, setRevision] = useState(0);
   const [notice, setNotice] = useState('');
@@ -168,11 +171,11 @@ export default function FarmWorkspace({ organizationId, location, go: navigate, 
   }, [page, profile.data, result.data]);
   useEffect(() => {
     // Preserve in-progress form fields when a keyboard or external dialog changes focus.
-    if (page === 'edit') return;
+    if (page === 'edit' || formPermissions) return;
     const recheck = () => { if (document.visibilityState === 'visible') retry(); };
     document.addEventListener('visibilitychange', recheck);
     return () => document.removeEventListener('visibilitychange', recheck);
-  }, [page]);
+  }, [page, formPermissions]);
   useEffect(() => {
     if (!sheet) return;
     const close = () => {
@@ -194,24 +197,35 @@ export default function FarmWorkspace({ organizationId, location, go: navigate, 
 
   const farm = result.data;
   const capabilities = farmCapabilities(profile.data, farm);
-  const features = availableFeatures(operationalModules, capabilities.can, {archived: farm.status === 'archived'});
-  const context = {farm, organizationId, go, registerGuard};
+  const features = availableFeatures(farmModules, capabilities.can, {archived: farm.status === 'archived'});
+  const context = {farm, organizationId, go, registerGuard, capabilities, subpage, fieldId, onSignedOut};
   const alternate = [active.data, archived.data].some((data) =>
     data?.hasMore || data?.items.some((item) => item.id !== farm.id));
   const changed = (message) => { setNotice(message); retry(); };
 
   if (page === 'edit' && capabilities.edit) return <main className="fh-shell fh-content">
-    <FarmForm base={base} farm={farm} registerGuard={registerGuard}
-      onCancel={() => go('profile')} onSaved={() => {go('profile'); changed('Farm updated.');}} />
+    <Suspense fallback={<WorkspaceState message="Loading form…" loading />}>
+      <FarmForm base={base} farm={farm} registerGuard={registerGuard}
+        onCancel={() => go('profile')} onSaved={() => {go('profile'); changed('Farm updated.');}} />
+    </Suspense>
   </main>;
+  if (formPermissions && farm.status === 'active' && formPermissions.every(capabilities.can)) {
+    return <main className="fh-shell fh-content">
+      <Suspense fallback={<WorkspaceState message="Loading form…" loading />}>
+        <requestedModule.Destination key={subpage + '/' + (fieldId || '')} {...context} />
+      </Suspense>
+    </main>;
+  }
 
   const titles = {home:farm.name, operations:'Operations', records:'Records', more:'More',
-    profile:'Farm profile', account:'Account settings', switch:'Switch farm'};
+    profile:'Farm profile', account:'Account settings', switch:'Switch farm', masters:'Masters'};
   let content;
   switch (page) {
     case 'home':
       content = <><FarmFacts farm={farm} summary /><Button onClick={() => go('profile')}>View farm profile</Button>
-        {features.dashboard.map(({id, Dashboard}) => <Dashboard key={id} {...context} />)}</>;
+        {features.dashboard.map(({id, Dashboard}) => <Suspense key={id} fallback={<WorkspaceState message="Loading summary…" loading />}>
+          <Dashboard {...context} />
+        </Suspense>)}</>;
       break;
     case 'profile':
       content = <FarmProfile {...{farm, capabilities, go, base}} onChanged={changed} />;
@@ -221,12 +235,18 @@ export default function FarmWorkspace({ organizationId, location, go: navigate, 
         ...module, onSelect: () => go('operation/' + module.id),
       }))} /> : <WorkspaceState message="No available operations." />;
       break;
+    case 'masters':
     case 'operation': {
-      const module = features.modules.find((entry) => entry.id === moduleId);
-      if (module) {
-        titles.operation = module.label;
+      if (page === 'masters' && !moduleId) {
+        if (features.masters.length) content = <ActionGrid label="Available masters"
+          actions={features.masters.map((module) => ({...module, onSelect: () => go('masters/' + module.id)}))} />;
+        break;
+      }
+      const module = (page === 'masters' ? features.masters : features.modules).find((entry) => entry.id === moduleId);
+      if (module && !formPermissions) {
+        titles[page] = module.label;
         content = <Suspense fallback={<WorkspaceState message="Loading operation…" loading />}>
-          <module.Destination {...context} /></Suspense>;
+          <module.Destination key={moduleId + '/' + (subpage || '') + '/' + (fieldId || '')} {...context} /></Suspense>;
       }
       break;
     }
@@ -237,6 +257,7 @@ export default function FarmWorkspace({ organizationId, location, go: navigate, 
       break;
     case 'more':
       content = <More {...{go, capabilities, switchWorkspace, canSwitchWorkspace, onSignOut, alternate, retry}}
+        hasMasters={features.masters.length > 0}
         choicesError={active.error || archived.error}
         goOrganization={() => navigate('home')} />;
       break;

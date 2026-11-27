@@ -40,6 +40,8 @@ Use a native modal bottom sheet for short action lists. Provide a heading and cl
 
 ### Daily workflow patterns
 
+Put all master data under **More → Masters**, with management actions inside each master screen. Reserve the central **+** menu for daily entries.
+
 Use large two-column action cards with labeled module icons on subtle colour-coded backgrounds. Reserve these surfaces for shipped, authorized actions. Use grouped one-tap choices for attendance and task filters, with a visible selected state and accessible text labels. Upcoming task filters offer seven and thirty days. Keep Done, Skip and Postpone/Edit easy to distinguish. Reserve destructive colour for genuinely destructive actions.
 
 Use a native date field and Previous day, Today and Next day controls where daily records need them. Supply Today from the relevant business date context. Show only context-relevant fields, favor selection over typing, and use a consistent primary Save treatment. Use dimmed modal overlays without background blur. Keep readable labels, accessible contrast, and 48 px minimum touch targets.
